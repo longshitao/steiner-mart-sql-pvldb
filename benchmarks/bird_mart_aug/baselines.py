@@ -359,27 +359,176 @@ def extract_retrieval_query_from_question(question: str, domain: str) -> str:
     return question
 
 
+_EN_IR_STOPWORDS = frozenset(
+    {
+        "what", "is", "are", "was", "were", "the", "a", "an", "of", "for",
+        "across", "all", "in", "on", "by", "to", "and", "or", "with", "that",
+        "have", "has", "had", "who", "whose", "where", "from", "its", "their",
+        "they", "them", "how", "many", "as", "at", "sum", "total", "average",
+        "compute", "report", "compare", "count", "distinct", "rounded",
+        "decimal", "places", "both", "each", "among",
+    }
+)
+
+
+def _normalize_open_nl_query(text: str) -> str:
+    """Domain-independent English stopword removal + light plural normalization (symmetric across all arms)."""
+    out: list[str] = []
+    for tok in tokenize_mixed(text):
+        if tok in _EN_IR_STOPWORDS:
+            continue
+        out.append(tok)
+        if re.match(r"^[a-z]{4,}s$", tok) and not tok.endswith("ss"):
+            stem = tok[:-1]
+            if stem not in _EN_IR_STOPWORDS:
+                out.append(stem)
+    return " ".join(out)
+
+
+def build_open_seed_selector_prompt(
+    question_nl: str,
+    domain_catalog: dict[str, Any],
+    top_cards: list[dict[str, Any]],
+) -> str:
+    """Build a zero-rule open-domain schema linking prompt from the 9 table business cards + Top-3 retrieved columns."""
+    tbl_lines: list[str] = []
+    for t in domain_catalog.get("tables") or []:
+        pks = ", ".join(t.get("primary_key") or [])
+        tbl_lines.append(
+            f"- `{t['name']}` (role={t.get('role')}, grain_pk=[{pks}]): {t.get('business_name')}"
+        )
+    col_lines = [
+        f"- `{c.get('table_name')}.{c.get('column_name')}` (score={c.get('score')})"
+        for c in (top_cards or [])[:3]
+    ]
+    return (
+        "You are an open-domain schema linker for a hybrid warehouse. "
+        "Select the minimal set of physical table names directly referenced, filtered, counted, or aggregated "
+        "by the user's natural-language question.\n"
+        "- Include every entity, fact, event, or summary mart table whose attributes, entity filters, or grain are explicitly asked for.\n"
+        "- Do NOT add unmentioned summary/wormhole tables.\n"
+        "- Return ONLY valid JSON of the form: {\"seeds\": [\"table_1\", ...]}\n\n"
+        "### Domain Table Directory (9 Tables)\n"
+        + "\n".join(tbl_lines)
+        + "\n\n### Top Retrieved Schema Columns\n"
+        + ("\n".join(col_lines) if col_lines else "- (none)")
+        + f"\n\n### Natural-Language Question\n{question_nl}\n"
+    )
+
+
+def parse_open_seed_response(
+    raw_text: str,
+    domain_catalog: dict[str, Any],
+    fallback_cards: list[dict[str, Any]],
+) -> list[str]:
+    """Parse LLM JSON seed list and restrict strictly to valid tables in `domain_catalog`."""
+    valid_tables = {str(t["name"]) for t in (domain_catalog.get("tables") or [])}
+    txt = (raw_text or "").strip()
+    m = re.search(r"\{.*\}", txt, re.DOTALL)
+    cand_list: list[str] = []
+    if m:
+        try:
+            obj = json.loads(m.group(0))
+            raw_seeds = obj.get("seeds") or obj.get("seed_tables") or obj.get("tables") or []
+            if isinstance(raw_seeds, list):
+                cand_list = [str(x).strip() for x in raw_seeds]
+        except Exception:
+            cand_list = []
+    if not cand_list:
+        cand_list = re.findall(r"\b(?:rw|fin|f1)_[a-z0-9_]+\b", txt.lower())
+
+    out: list[str] = []
+    seen: set[str] = set()
+    for t in cand_list:
+        if t in valid_tables and t not in seen:
+            seen.add(t)
+            out.append(t)
+    if not out and fallback_cards:
+        t0 = str(fallback_cards[0].get("table_name") or "")
+        if t0 in valid_tables:
+            out.append(t0)
+    return out
+
+
+def select_open_seeds_lexical(
+    question_nl: str,
+    domain_catalog: dict[str, Any],
+    ranked_cards: list[dict[str, Any]],
+) -> list[str]:
+    """Deterministic zero-rule lexical table-card + column-card seed linker (offline fallback)."""
+    q_toks = set(tokenize_mixed(question_nl))
+    scored_tbls: list[tuple[float, str]] = []
+    col_boost: dict[str, float] = {}
+    for rank_idx, c in enumerate((ranked_cards or [])[:3]):
+        if float(c.get("score") or 0.0) > 0:
+            tname = str(c.get("table_name") or "")
+            col_boost[tname] = max(col_boost.get(tname, 0.0), (3 - rank_idx) * 1.5)
+
+    for t in domain_catalog.get("tables") or []:
+        tname = str(t["name"])
+        bname = str(t.get("business_name") or "")
+        pks = " ".join(t.get("primary_key") or [])
+        t_toks = set(tokenize_mixed(f"{tname} {bname} {pks}")) - {"rw", "fin", "f1", "mart", "id", "no"}
+        overlap = len(q_toks & t_toks)
+        sc = float(overlap) * 2.0 + col_boost.get(tname, 0.0)
+        if sc >= 2.0:
+            scored_tbls.append((sc, tname))
+
+    scored_tbls.sort(key=lambda x: (-x[0], x[1]))
+    out = [t for _, t in scored_tbls[:3]]
+    if not out and ranked_cards:
+        out = [str(ranked_cards[0]["table_name"])]
+    return out
+
+
 def evaluate_operator_metrics_for_query(
     baseline_key: str,
     q: dict[str, Any],
     domain_catalog: dict[str, Any],
     domain_cards: list[dict[str, Any]],
+    *,
+    seed_mode: str = "oracle_rule",
+    predicted_seeds_override: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Deterministically evaluate Retrieval and Graph Closure accuracy for a single query.
+    """Evaluate Retrieval and Graph Closure accuracy for a single query.
 
-    Zero Per-Query Oracle Input: `ret_query`, `inferred_seeds`, and `inferred_role` are derived
-    100% from `(q['question'], q['domain'])`. Ground-truth fields (`target_table`, `target_column`,
-    `expected_edges`, `expected_driving_table`) are read strictly after execution to score accuracy.
+    Modes:
+      - `oracle_rule` (default, Panel A Controlled Post-Seed): derives `ret_query` and `inferred_seeds`
+        via `extract_retrieval_query_from_question` and `infer_seeds_from_question` on `q['question']`.
+      - `open_retrieval` (Panel B End-to-End Open-Seed `BIRD-HybridMart-NL`): reads ONLY identifier-free
+        `q['question_nl']` (never calling `infer_seeds_from_question` or `extract_retrieval_query_from_question`),
+        scores `domain_cards` directly with `q['question_nl']`, and uses open-domain predicted seeds.
     """
     ret_mode = (
         "disjoint_521_neg_stripped"
         if baseline_key == "B5_steinermart_full"
         else "flat_raw"
     )
-    ret_query = extract_retrieval_query_from_question(q["question"], q["domain"])
-    inferred_seeds = infer_seeds_from_question(q["question"], q["domain"])
+    if seed_mode == "open_retrieval":
+        q_active = str(q.get("question_nl") or q["question"])
+        ret_query = _normalize_open_nl_query(q_active)
+        ranked = score_retrieval_cards(domain_cards, ret_query, mode=ret_mode)
+        if predicted_seeds_override is not None:
+            inferred_seeds = list(predicted_seeds_override)
+        else:
+            inferred_seeds = select_open_seeds_lexical(q_active, domain_catalog, ranked)
+    elif seed_mode == "oracle_rule":
+        q_active = q["question"]
+        ret_query = extract_retrieval_query_from_question(q_active, q["domain"])
+        inferred_seeds = infer_seeds_from_question(q_active, q["domain"])
+        ranked = score_retrieval_cards(domain_cards, ret_query, mode=ret_mode)
+    else:
+        raise ValueError(f"Unknown seed_mode: {seed_mode}")
 
-    ranked = score_retrieval_cards(domain_cards, ret_query, mode=ret_mode)
+    gold_seed_set = set(q.get("seeds") or [])
+    pred_seed_set = set(inferred_seeds)
+    seed_exact = pred_seed_set == gold_seed_set
+    seed_recall = (
+        len(pred_seed_set & gold_seed_set) / len(gold_seed_set)
+        if gold_seed_set
+        else 1.0
+    )
+
     top1 = ranked[0] if ranked else {}
     top3_cols = [(r["table_name"], r["column_name"]) for r in ranked[:3]]
     target_pair = (q["target_table"], q["target_column"])
@@ -397,7 +546,7 @@ def evaluate_operator_metrics_for_query(
             neg_inversion = True
 
     inferred_role = (
-        infer_prefer_role_tag(q["question"])
+        infer_prefer_role_tag(q_active)
         if baseline_key == "B5_steinermart_full"
         else ""
     )
@@ -408,8 +557,8 @@ def evaluate_operator_metrics_for_query(
     expected_edges = sorted(q.get("expected_edges") or [])
 
     if not expected_edges:
-        jc_exact = True
-        wormhole_or_triangle_trap = False
+        jc_exact = actual_edges == [] and seed_exact
+        wormhole_or_triangle_trap = len(actual_edges) > 0
     else:
         jc_exact = actual_edges == expected_edges
         # Check if closure fell into cyclic triangle (3 edges on 3 nodes) or wormhole mart
@@ -438,7 +587,11 @@ def evaluate_operator_metrics_for_query(
     return {
         "query_id": q["id"],
         "group": q["group"],
+        "seed_mode": seed_mode,
+        "active_question": q_active,
         "inferred_seeds": inferred_seeds,
+        "seed_exact": seed_exact,
+        "seed_recall": round(seed_recall, 4),
         "inferred_retrieval_query": ret_query,
         "top1_hit": top1_hit,
         "recall3_hit": recall3_hit,
@@ -461,6 +614,7 @@ def build_prompt_for_baseline(
     """Build the system/user prompt for LLM SQL generation according to the baseline's pipeline."""
     closure = op_eval["closure"]
     top_cards = op_eval["top3_retrieved"]
+    q_active = str(op_eval.get("active_question") or q["question"])
 
     base_header = (
         "You are an expert DuckDB SQL generator. Return ONLY a single valid executable DuckDB SQL query "
@@ -473,13 +627,14 @@ def build_prompt_for_baseline(
             base_header
             + "### Full Database Schema (DDL)\n"
             + full_ddl_text
-            + f"\n\n### User Question\n{q['question']}\n"
+            + f"\n\n### User Question\n{q_active}\n"
         )
 
     # Filter DDL to tables relevant to inferred_seeds + closure tables + top retrieved tables
-    inferred_seeds = op_eval.get("inferred_seeds") or infer_seeds_from_question(
-        q["question"], q["domain"]
-    )
+    if "inferred_seeds" in op_eval:
+        inferred_seeds = list(op_eval["inferred_seeds"] or [])
+    else:
+        inferred_seeds = infer_seeds_from_question(q["question"], q["domain"])
     closure_tables = set(inferred_seeds)
     edges = list(closure.get("edges") or [])
     ambiguous_cands = (
@@ -587,5 +742,5 @@ def build_prompt_for_baseline(
         + ret_hint
         + "\n"
         + closure_hint
-        + f"\n### User Question\n{q['question']}\n"
+        + f"\n### User Question\n{q_active}\n"
     )

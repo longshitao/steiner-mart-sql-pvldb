@@ -37,9 +37,12 @@ from app.core.config import get_settings
 from app.core.tokenizer import count_tokens as estimate_tokens
 from benchmarks.bird_mart_aug.baselines import (
     BASELINE_DEFS,
+    build_open_seed_selector_prompt,
     build_prompt_for_baseline,
     evaluate_operator_metrics_for_query,
     infer_seeds_from_question,
+    parse_open_seed_response,
+    score_retrieval_cards,
 )
 from benchmarks.bird_mart_aug.build_bird_hybrid_db import (
     DB_PATH,
@@ -244,10 +247,10 @@ async def run_llm_for_query(
     messages: list[dict[str, str]] = [{"role": "user", "content": prompt}]
 
     closure = op_eval["closure"]
-    allowed_tables = set(
-        op_eval.get("inferred_seeds")
-        or infer_seeds_from_question(q["question"], q["domain"])
-    )
+    if "inferred_seeds" in op_eval:
+        allowed_tables = set(op_eval["inferred_seeds"] or [])
+    else:
+        allowed_tables = set(infer_seeds_from_question(q["question"], q["domain"]))
     for e in closure.get("edges") or []:
         if e.get("left_table"):
             allowed_tables.add(e["left_table"])
@@ -336,6 +339,10 @@ async def run_llm_for_query(
         "query_id": q["id"],
         "domain": q["domain"],
         "group": q["group"],
+        "seed_mode": op_eval.get("seed_mode", "oracle_rule"),
+        "inferred_seeds": op_eval.get("inferred_seeds", []),
+        "seed_exact": bool(op_eval.get("seed_exact", True)),
+        "seed_recall": float(op_eval.get("seed_recall", 1.0)),
         "top1_hit": op_eval["top1_hit"],
         "recall3_hit": op_eval["recall3_hit"],
         "neg_inversion": op_eval["neg_inversion"],
@@ -360,6 +367,10 @@ def aggregate_baseline_summary(
     records: list[dict[str, Any]],
 ) -> dict[str, Any]:
     n = max(1, len(records))
+    n_seed_em = sum(1 for r in records if r.get("seed_exact", True))
+    avg_seed_rec = round(
+        100.0 * sum(float(r.get("seed_recall", 1.0)) for r in records) / n, 1
+    )
     n_top1 = sum(1 for r in records if r["top1_hit"])
     n_rec3 = sum(1 for r in records if r["recall3_hit"])
 
@@ -402,6 +413,9 @@ def aggregate_baseline_summary(
         "label": meta["label"],
         "model": model_id,
         "n_queries": len(records),
+        "seed_exact_count": n_seed_em,
+        "seed_exact_pct": round(100.0 * n_seed_em / n, 1),
+        "seed_recall_pct": avg_seed_rec,
         "top1_hit_count": n_top1,
         "top1_hit_pct": round(100.0 * n_top1 / n, 1),
         "recall3_pct": round(100.0 * n_rec3 / n, 1),
@@ -449,12 +463,75 @@ def _save_state(path: Path, state: dict[str, Any], model_id: str) -> None:
     path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+async def _ensure_open_seed_cache(
+    queries: list[dict[str, Any]],
+    catalogs: dict[str, dict[str, Any]],
+    cards: dict[str, list[dict[str, Any]]],
+    open_seed_cache: dict[str, list[str]],
+    *,
+    api_key: str,
+    base_url: str,
+    model_id: str,
+    concurrency: int,
+) -> None:
+    """Run deterministic temperature=0.0 open-domain LLM seed linking per (query_id, retrieval_mode)."""
+    tasks_needed: list[tuple[dict[str, Any], str]] = []
+    for q in queries:
+        for rmode in ("flat_raw", "disjoint_521_neg_stripped"):
+            ck = f"{q['id']}::{rmode}"
+            if ck not in open_seed_cache:
+                tasks_needed.append((q, rmode))
+    if not tasks_needed:
+        return
+
+    print(
+        f"[OPEN-SEED] Running temperature=0.0 open-domain schema linking ({len(tasks_needed)} items)..."
+    )
+    client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=60.0)
+    sem = asyncio.Semaphore(max(1, concurrency))
+
+    from benchmarks.bird_mart_aug.baselines import _normalize_open_nl_query
+
+    async def _link_one(q_item: dict[str, Any], rmode: str) -> None:
+        dom = q_item["domain"]
+        q_nl = str(q_item.get("question_nl") or q_item["question"])
+        ranked = score_retrieval_cards(
+            cards[dom], _normalize_open_nl_query(q_nl), mode=rmode
+        )
+        prompt = build_open_seed_selector_prompt(q_nl, catalogs[dom], ranked[:3])
+        raw = ""
+        async with sem:
+            for _try in range(4):
+                try:
+                    resp = await client.chat.completions.create(
+                        model=model_id,
+                        messages=[{"role": "user", "content": prompt}],
+                        temperature=0.0,
+                        max_tokens=160,
+                    )
+                    raw = resp.choices[0].message.content or ""
+                    break
+                except Exception:
+                    await asyncio.sleep(2.0 * (_try + 1))
+        preds = parse_open_seed_response(raw, catalogs[dom], ranked[:3])
+        open_seed_cache[f"{q_item['id']}::{rmode}"] = preds
+
+    await asyncio.gather(*(_link_one(q_item, rmode) for q_item, rmode in tasks_needed))
+    await client.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--baselines",
         default=",".join(BASELINE_DEFS.keys()),
         help="Comma-separated baseline keys",
+    )
+    parser.add_argument(
+        "--seed-mode",
+        choices=("oracle_rule", "open_retrieval"),
+        default="oracle_rule",
+        help="oracle_rule: Panel A controlled post-seed; open_retrieval: Panel B open-seed identifier-free BIRD-HybridMart-NL",
     )
     parser.add_argument("--model", default="qwen-max", help="LiteLLM model alias")
     parser.add_argument("--concurrency", type=int, default=6)
@@ -485,7 +562,33 @@ def main() -> int:
     bkeys = [b.strip() for b in args.baselines.split(",") if b.strip()]
     state = _load_state(args.out) if args.resume else {"baselines": {}, "summaries": []}
     state["model"] = model_id
+    state["seed_mode"] = args.seed_mode
     state["n_total_queries"] = len(queries)
+    state["lexical_profile"] = build_info.get("lexical_profile") or {}
+    open_seed_cache: dict[str, list[str]] = state.setdefault("open_seed_cache", {})
+
+    if args.seed_mode == "open_retrieval" and not args.operator_only:
+        lex_prof = build_info.get("lexical_profile") or {}
+        if (
+            int(lex_prof.get("nl_questions_naming_tables", 0)) != 0
+            or int(lex_prof.get("nl_questions_naming_columns", 0)) != 0
+        ):
+            raise RuntimeError(
+                f"BIRD-HybridMart-NL identifier leak detected: {lex_prof.get('nl_leaked_details')}"
+            )
+        asyncio.run(
+            _ensure_open_seed_cache(
+                queries,
+                catalogs,
+                cards,
+                open_seed_cache,
+                api_key=api_key,
+                base_url=base_url,
+                model_id=model_id,
+                concurrency=int(args.concurrency),
+            )
+        )
+        _save_state(args.out, state, model_id)
 
     for bkey in bkeys:
         if bkey not in BASELINE_DEFS:
@@ -498,14 +601,31 @@ def main() -> int:
                 "queries": {},
             },
         )
-        print(f"\n================ [{BASELINE_DEFS[bkey]['label']}] ================")
+        print(
+            f"\n================ [{BASELINE_DEFS[bkey]['label']} | seed_mode={args.seed_mode}] ================"
+        )
 
         # Precompute operator metrics for all 60 queries
         op_evals: dict[str, dict[str, Any]] = {}
+        rmode = (
+            "disjoint_521_neg_stripped"
+            if bkey == "B5_steinermart_full"
+            else "flat_raw"
+        )
         for q in queries:
             dom = q["domain"]
+            pred_override = (
+                open_seed_cache.get(f"{q['id']}::{rmode}")
+                if args.seed_mode == "open_retrieval" and f"{q['id']}::{rmode}" in open_seed_cache
+                else None
+            )
             op_evals[q["id"]] = evaluate_operator_metrics_for_query(
-                bkey, q, catalogs[dom], cards[dom]
+                bkey,
+                q,
+                catalogs[dom],
+                cards[dom],
+                seed_mode=args.seed_mode,
+                predicted_seeds_override=pred_override,
             )
 
         if args.operator_only:
@@ -515,6 +635,10 @@ def main() -> int:
                     "query_id": q["id"],
                     "domain": q["domain"],
                     "group": q["group"],
+                    "seed_mode": args.seed_mode,
+                    "inferred_seeds": op["inferred_seeds"],
+                    "seed_exact": op["seed_exact"],
+                    "seed_recall": op["seed_recall"],
                     "top1_hit": op["top1_hit"],
                     "recall3_hit": op["recall3_hit"],
                     "neg_inversion": op["neg_inversion"],

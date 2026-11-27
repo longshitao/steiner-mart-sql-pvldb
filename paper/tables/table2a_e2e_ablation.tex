@@ -2,23 +2,23 @@
 \begin{table*}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{End-to-End Controlled Ablation of Cascaded Preprocess ($\Phi_{\text{Tier-3}} \circ \Phi_{\text{Tier-2}}$), Directed Steiner Closure, and Pre-Execution Gates on Track A (12-Case Core; Backbone: \texttt{qwen3.7-max}, LiteLLM alias \texttt{qwen-max}; \textbf{TA} = Task Accuracy).}
+\setlength{\tabcolsep}{3.8pt}
+\caption{End-to-End Controlled Ablation on Track A (12-Case Core; \texttt{qwen3.7-max}, non-thinking; \textbf{1-Shot}: 0-rewrite pass; \textbf{SLA@30s}: pass within $\le 30\text{s}$).}
 \label{tab:table2a_e2e_ablation}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xccccc}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xccccccc}
 \toprule
-\textbf{System Configuration / Ablation Arm} & \textbf{TA} & \textbf{VSR} & \textbf{Avg Rev.} & \textbf{Violations ($\downarrow$)} & \textbf{Latency} \\
+\textbf{System Configuration / Ablation Arm} & \textbf{TA} & \textbf{1-Shot} & \textbf{SLA@30s} & \textbf{VSR} & \textbf{Avg/Max Rev.} & \textbf{Viol. ($\downarrow$)} & \textbf{Avg/P90} \\
 \midrule
-\textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{12/12 (100.0\%)} & \textbf{0.08} & \textbf{0/12 (0.0\%)} & \textbf{19.6s} \\
-w/o Tier-3 Composite Decorator ($\Phi_{\text{Tier-3}}$) & 10/12 (83.3\%) & 12/12 (100.0\%) & 0.42 & 0/12 (0.0\%) & 17.7s \\
-w/o Hierarchical Grain Gate & 11/12 (91.7\%) & 12/12 (100.0\%) & 0.33 & 0/12 (0.0\%) & 19.0s \\
-w/o Directed \& Wormhole Graph Weights & 12/12 (100.0\%) & 12/12 (100.0\%) & 0.25 & 0/12 (0.0\%) & 15.5s \\
-w/o Role Tag Conditioning & 12/12 (100.0\%) & 12/12 (100.0\%) & 0.17 & 0/12 (0.0\%) & 16.8s \\
-w/o Negation Strip \& 5:2:1 BM25F & 12/12 (100.0\%) & 12/12 (100.0\%) & 0.17 & 0/12 (0.0\%) & 21.7s \\
-w/o Pre-Execution Gates (TABLE\_GATE + JOIN\_GATE) & 11/12 (91.7\%) & 12/12 (100.0\%) & 0.08 & 0/12 (0.0\%) & 17.7s \\
-w/o Cascaded Preprocess (Static Skills Only) & 5/12 (41.7\%) & 12/12 (100.0\%) & 0.25 & 0/12 (0.0\%) & 17.9s \\
-w/o Preprocess \& Directed Graph Weights (Unweighted Graph) & 7/12 (58.3\%) & 12/12 (100.0\%) & 0.17 & 0/12 (0.0\%) & 15.3s \\
-Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 6/12 (50.0\%) & 12/12 (100.0\%) & 0.25 & 0/12 (0.0\%) & 14.3s \\
+\textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{83.3\%} & \textbf{83.3\%} & \textbf{100.0\%} & \textbf{0.08 / 1} & \textbf{0/12} & \textbf{19.6 / 27.2s} \\
+w/o Tier-3 Composite Decorator ($\Phi_{\text{Tier-3}}$) & 10/12 (83.3\%) & 66.7\% & 83.3\% & 100.0\% & 0.42 / 2 & 0/12 & 17.7 / 28.4s \\
+w/o Hierarchical Grain Gate & 11/12 (91.7\%) & 66.7\% & 75.0\% & 100.0\% & 0.33 / 2 & 0/12 & 19.0 / 33.4s \\
+w/o Directed \& Wormhole Graph Weights & 12/12 (100.0\%) & 75.0\% & 91.7\% & 100.0\% & 0.25 / 1 & 0/12 & 15.5 / 18.5s \\
+w/o Role Tag Conditioning & 12/12 (100.0\%) & 83.3\% & 91.7\% & 100.0\% & 0.17 / 1 & 0/12 & 16.8 / 21.6s \\
+w/o Negation Strip \& 5:2:1 BM25F & 12/12 (100.0\%) & 91.7\% & 83.3\% & 100.0\% & 0.17 / 2 & 0/12 & 21.7 / 52.4s \\
+w/o Pre-Execution Gates (TABLE\_GATE + JOIN\_GATE) & 11/12 (91.7\%) & 83.3\% & 83.3\% & 100.0\% & 0.08 / 1 & 0/12 & 17.7 / 19.4s \\
+w/o Cascaded Preprocess (Static Skills Only) & 5/12 (41.7\%) & 33.3\% & 41.7\% & 100.0\% & 0.25 / 1 & 0/12 & 17.9 / 25.5s \\
+w/o Preprocess \& Directed Graph Weights (Unweighted Graph) & 7/12 (58.3\%) & 58.3\% & 58.3\% & 100.0\% & 0.17 / 1 & 0/12 & 15.3 / 19.3s \\
+Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 6/12 (50.0\%) & 41.7\% & 50.0\% & 100.0\% & 0.25 / 1 & 0/12 & 14.3 / 18.1s \\
 \bottomrule
 \end{tabularx}
 \end{table*}

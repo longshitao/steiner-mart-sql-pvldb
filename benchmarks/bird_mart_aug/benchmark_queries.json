@@ -19,6 +19,7 @@
     ],
     "gold_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.person_name = 'Alice Chen'",
     "trap_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Alice Chen'",
+    "question_nl": "Across retail stores, what is the total order transaction amount directly written by sales representative 'Alice Chen' as the order writer?",
     "gold_result": [
       [
         2000.0
@@ -50,6 +51,7 @@
     ],
     "gold_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_store s ON so.store_no = s.store_no JOIN rw_person p ON s.sales_employee_no = p.employee_no WHERE p.person_name = 'Alice Chen'",
     "trap_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Alice Chen'",
+    "question_nl": "What is the total order transaction amount across all retail stores owned and managed by territory owner 'Alice Chen', regardless of who wrote each order?",
     "gold_result": [
       [
         2500.0
@@ -81,6 +83,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT so.order_no) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.person_name = 'Bob Wang'",
     "trap_sql": "SELECT COUNT(DISTINCT so.order_no) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Bob Wang'",
+    "question_nl": "How many distinct orders were directly written by sales representative 'Bob Wang' across retail stores?",
     "gold_result": [
       [
         2
@@ -112,6 +115,7 @@
     ],
     "gold_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_store s ON so.store_no = s.store_no JOIN rw_person p ON s.sales_employee_no = p.employee_no WHERE p.person_name = 'Bob Wang'",
     "trap_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Bob Wang'",
+    "question_nl": "What is the total ordered unit volume sold by retail stores belonging to territory owner 'Bob Wang'?",
     "gold_result": [
       [
         100.0
@@ -143,6 +147,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE bs.staff_name = 'David Miller'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'David Miller'",
+    "question_nl": "Across borrower client accounts, what is the total disbursed loan contract amount directly issued by bank officer 'David Miller' as the issuing officer?",
     "gold_result": [
       [
         105000.0
@@ -174,6 +179,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_client_account ca ON lc.account_id = ca.account_id JOIN fin_bank_staff bs ON ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'David Miller'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'David Miller'",
+    "question_nl": "What is the total disbursed loan contract amount across client accounts managed by relationship manager 'David Miller'?",
     "gold_result": [
       [
         120000.0
@@ -205,6 +211,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE bs.staff_name = 'Elena Ross'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'Elena Ross'",
+    "question_nl": "Across borrower client accounts, what is the total disbursed loan contract amount directly originated and issued by bank officer 'Elena Ross'?",
     "gold_result": [
       [
         100000.0
@@ -236,6 +243,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_client_account ca ON lc.account_id = ca.account_id JOIN fin_bank_staff bs ON ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'Elena Ross'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'Elena Ross'",
+    "question_nl": "What is the total disbursed loan contract amount borrowed by client accounts assigned to relationship manager 'Elena Ross'?",
     "gold_result": [
       [
         85000.0
@@ -267,6 +275,7 @@
     ],
     "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE d.driver_name = 'Max Vance'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Max Vance'",
+    "question_nl": "Across racing constructor teams, what is the total official race score earned by driver 'Max Vance' as the actual race entry driver?",
     "gold_result": [
       [
         55.0
@@ -298,6 +307,7 @@
     ],
     "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_constructor_team ct ON rr.team_id = ct.team_id JOIN f1_driver d ON ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Max Vance'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Max Vance'",
+    "question_nl": "What is the total official race score earned by constructor teams where driver 'Max Vance' is the contracted lead driver?",
     "gold_result": [
       [
         58.0
@@ -329,6 +339,7 @@
     ],
     "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE d.driver_name = 'Liam Norris'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Liam Norris'",
+    "question_nl": "Across racing constructor teams, what is the total official race score earned by driver 'Liam Norris' as the actual race entry driver?",
     "gold_result": [
       [
         40.0
@@ -360,6 +371,7 @@
     ],
     "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_constructor_team ct ON rr.team_id = ct.team_id JOIN f1_driver d ON ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Liam Norris'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Liam Norris'",
+    "question_nl": "What is the total official race score earned by constructor teams whose contracted lead driver is 'Liam Norris'?",
     "gold_result": [
       [
         37.0
@@ -391,6 +403,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT s.store_no) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.product_no = 'P01'",
     "trap_sql": "SELECT COUNT(DISTINCT s.store_no) AS val FROM rw_product p JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no WHERE p.product_no = 'P01'",
+    "question_nl": "How many distinct retail stores have placed orders for catalog product 'Classic Beef Noodle' ('P01')?",
     "gold_result": [
       [
         2
@@ -422,6 +435,7 @@
     ],
     "gold_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.product_no = 'P01'",
     "trap_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no AND so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "question_nl": "What is the total order transaction amount for catalog product 'Classic Beef Noodle' ('P01') across all purchasing retail stores?",
     "gold_result": [
       [
         1900.0
@@ -453,6 +467,7 @@
     ],
     "gold_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.category_l3 = 'InstantNoodle' AND s.channel_type = 'Convenience'",
     "trap_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no AND so.store_no = s.store_no WHERE p.category_l3 = 'InstantNoodle' AND s.channel_type = 'Convenience'",
+    "question_nl": "What is the total ordered unit volume for 'InstantNoodle' catalog items purchased by 'Convenience' retail stores?",
     "gold_result": [
       [
         2264.0
@@ -484,6 +499,7 @@
     ],
     "gold_sql": "SELECT SUM(so.qty * p.wholesale_unit_cost) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.product_no = 'P01'",
     "trap_sql": "SELECT SUM(so.qty * p.wholesale_unit_cost) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no AND so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "question_nl": "What is the total wholesale purchase cost (ordered units multiplied by confirmed carton cost) across all retail store orders for catalog item 'P01'?",
     "gold_result": [
       [
         1805.0
@@ -515,6 +531,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT ca.account_id) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
     "trap_sql": "SELECT COUNT(DISTINCT ca.account_id) AS val FROM fin_loan_product lp JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "question_nl": "How many distinct client accounts have taken out loan product 'SME Working Loan' ('L01')?",
     "gold_result": [
       [
         2
@@ -546,6 +563,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id AND lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "question_nl": "What is the total disbursed loan contract amount borrowed under loan product 'L01' across all client accounts?",
     "gold_result": [
       [
         90000.0
@@ -577,6 +595,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount * lp.annual_interest_rate) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
     "trap_sql": "SELECT SUM(lc.principal_amount * lp.annual_interest_rate) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id AND lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "question_nl": "What is the total yearly contractual interest (disbursed loan contract amount multiplied by contractual annual percentage rate) for loan product 'L01' across all client accounts?",
     "gold_result": [
       [
         4050.0
@@ -608,6 +627,7 @@
     ],
     "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.risk_grade = 'R1' AND ca.account_tier = 'VIP'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id AND lc.account_id = ca.account_id WHERE lp.risk_grade = 'R1' AND ca.account_tier = 'VIP'",
+    "question_nl": "What is the total disbursed loan contract amount of 'R1' rating loan products taken by 'VIP' client accounts?",
     "gold_result": [
       [
         90000.0
@@ -639,6 +659,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT ct.team_id) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
     "trap_sql": "SELECT COUNT(DISTINCT ct.team_id) AS val FROM f1_circuit_track ck JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "question_nl": "How many distinct constructor teams competed and scored in Grand Prix races at track 'Monza Autodromo' ('K01')?",
     "gold_result": [
       [
         2
@@ -670,6 +691,7 @@
     ],
     "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id AND rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "question_nl": "What is the total official race score earned across all constructor teams in Grand Prix races at track 'K01'?",
     "gold_result": [
       [
         40.0
@@ -701,6 +723,7 @@
     ],
     "gold_sql": "SELECT ROUND(AVG(rr.fastest_lap_sec), 2) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
     "trap_sql": "SELECT ROUND(AVG(rr.fastest_lap_sec), 2) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id AND rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "question_nl": "What is the average best race lap duration in seconds (rounded to 2 decimal places) across constructor teams that competed in Grand Prix races at track 'K01'?",
     "gold_result": [
       [
         81.6
@@ -732,6 +755,7 @@
     ],
     "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.country = 'Italy'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id AND rr.team_id = ct.team_id WHERE ck.country = 'Italy'",
+    "question_nl": "What is the total official race score earned across all constructor teams at Grand Prix tracks located in 'Italy'?",
     "gold_result": [
       [
         40.0
@@ -763,6 +787,7 @@
     ],
     "gold_sql": "SELECT r.total_sales_win AS val1, c.cat_sum AS val2 FROM rw_metric_rep_asof r JOIN (SELECT employee_no, SUM(cat_sales_win) AS cat_sum FROM rw_metric_rep_category_asof GROUP BY employee_no) c ON r.employee_no = c.employee_no WHERE r.employee_no = 'E01'",
     "trap_sql": "SELECT SUM(r.total_sales_win) AS val1, SUM(c.cat_sales_win) AS val2 FROM rw_metric_rep_asof r JOIN rw_metric_rep_category_asof c ON r.employee_no = c.employee_no WHERE r.employee_no = 'E01'",
+    "question_nl": "For sales rep 'E01', report their overall window sales total from the rep window summary alongside the sum of per-category window sales from the rep-by-category summary.",
     "gold_result": [
       [
         2000.0,
@@ -797,6 +822,7 @@
     ],
     "gold_sql": "SELECT COALESCE(o.amt, 0) AS val1, COALESCE(v.vcnt, 0) AS val2 FROM rw_store s LEFT JOIN (SELECT store_no, SUM(sales_amount) AS amt FROM rw_sales_order GROUP BY store_no) o ON s.store_no = o.store_no LEFT JOIN (SELECT store_no, COUNT(*) AS vcnt FROM rw_visit_event GROUP BY store_no) v ON s.store_no = v.store_no WHERE s.store_no = 'S01'",
     "trap_sql": "SELECT SUM(so.sales_amount) AS val1, COUNT(ve.visit_id) AS val2 FROM rw_store s JOIN rw_sales_order so ON s.store_no = so.store_no JOIN rw_visit_event ve ON s.store_no = ve.store_no WHERE s.store_no = 'S01'",
+    "question_nl": "For retail store 'S01', report its total order transaction amount and its total store check-in visit count.",
     "gold_result": [
       [
         1600.0,
@@ -830,6 +856,7 @@
     ],
     "gold_sql": "SELECT SUM(r.target_quota_win) AS val FROM rw_metric_rep_asof r JOIN (SELECT DISTINCT employee_no FROM rw_metric_rep_category_asof) c ON r.employee_no = c.employee_no",
     "trap_sql": "SELECT SUM(r.target_quota_win) AS val FROM rw_metric_rep_asof r JOIN rw_metric_rep_category_asof c ON r.employee_no = c.employee_no",
+    "question_nl": "Across sales reps who have per-category summary records, what is the sum of their overall window quota targets from the rep window summary?",
     "gold_result": [
       [
         246627.0
@@ -862,6 +889,7 @@
     ],
     "gold_sql": "SELECT SUM(o.amt) AS val1, SUM(v.dwell) AS val2 FROM rw_store s JOIN (SELECT store_no, SUM(sales_amount) AS amt FROM rw_sales_order GROUP BY store_no) o ON s.store_no = o.store_no JOIN (SELECT store_no, SUM(dwell_minutes) AS dwell FROM rw_visit_event GROUP BY store_no) v ON s.store_no = v.store_no",
     "trap_sql": "SELECT SUM(so.sales_amount) AS val1, SUM(ve.dwell_minutes) AS val2 FROM rw_store s JOIN rw_sales_order so ON s.store_no = so.store_no JOIN rw_visit_event ve ON s.store_no = ve.store_no",
+    "question_nl": "Across retail stores that have both sales orders and store check-in visits, compute the total order transaction amount and the total check-in visit duration in minutes.",
     "gold_result": [
       [
         393212.0,
@@ -895,6 +923,7 @@
     ],
     "gold_sql": "SELECT s.total_issued_principal AS val1, r.gsum AS val2 FROM fin_metric_staff_asof s JOIN (SELECT staff_id, SUM(grade_principal_sum) AS gsum FROM fin_metric_staff_risk_asof GROUP BY staff_id) r ON s.staff_id = r.staff_id WHERE s.staff_id = 'B01'",
     "trap_sql": "SELECT SUM(s.total_issued_principal) AS val1, SUM(r.grade_principal_sum) AS val2 FROM fin_metric_staff_asof s JOIN fin_metric_staff_risk_asof r ON s.staff_id = r.staff_id WHERE s.staff_id = 'B01'",
+    "question_nl": "For bank officer 'B01', report their overall window disbursed loan total from the staff loan summary alongside the sum of per-rating disbursed amounts from the staff-by-risk-grade summary.",
     "gold_result": [
       [
         105000.0,
@@ -929,6 +958,7 @@
     ],
     "gold_sql": "SELECT l.psum AS val1, d.dsum AS val2 FROM fin_client_account ca JOIN (SELECT account_id, SUM(principal_amount) AS psum FROM fin_loan_contract GROUP BY account_id) l ON ca.account_id = l.account_id JOIN (SELECT account_id, SUM(dispute_amount) AS dsum FROM fin_card_dispute_event GROUP BY account_id) d ON ca.account_id = d.account_id WHERE ca.account_id = 'A01'",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val1, SUM(cd.dispute_amount) AS val2 FROM fin_client_account ca JOIN fin_loan_contract lc ON ca.account_id = lc.account_id JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id WHERE ca.account_id = 'A01'",
+    "question_nl": "For client account 'A01', compute its total disbursed loan contract amount and its total card dispute claim amount.",
     "gold_result": [
       [
         80000.0,
@@ -962,6 +992,7 @@
     ],
     "gold_sql": "SELECT SUM(s.managed_account_cnt) AS val FROM fin_metric_staff_asof s JOIN (SELECT DISTINCT staff_id FROM fin_metric_staff_risk_asof) r ON s.staff_id = r.staff_id",
     "trap_sql": "SELECT SUM(s.managed_account_cnt) AS val FROM fin_metric_staff_asof s JOIN fin_metric_staff_risk_asof r ON s.staff_id = r.staff_id",
+    "question_nl": "Across bank officers who appear in the staff-by-risk-grade summary, what is the sum of their managed client counts from the staff loan summary?",
     "gold_result": [
       [
         70
@@ -994,6 +1025,7 @@
     ],
     "gold_sql": "SELECT SUM(l.psum) AS val1, SUM(d.dcnt) AS val2 FROM fin_client_account ca JOIN (SELECT account_id, SUM(principal_amount) AS psum FROM fin_loan_contract GROUP BY account_id) l ON ca.account_id = l.account_id JOIN (SELECT account_id, COUNT(*) AS dcnt FROM fin_card_dispute_event GROUP BY account_id) d ON ca.account_id = d.account_id",
     "trap_sql": "SELECT SUM(lc.principal_amount) AS val1, COUNT(cd.dispute_id) AS val2 FROM fin_client_account ca JOIN fin_loan_contract lc ON ca.account_id = lc.account_id JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id",
+    "question_nl": "Across client accounts that have both loan contracts and card dispute events, compute the total disbursed loan contract amount and the total count of card dispute events.",
     "gold_result": [
       [
         25737000.0,
@@ -1027,6 +1059,7 @@
     ],
     "gold_sql": "SELECT d.season_points_total AS val1, c.csum AS val2 FROM f1_metric_driver_asof d JOIN (SELECT driver_id, SUM(circuit_points_sum) AS csum FROM f1_metric_driver_circuit_asof GROUP BY driver_id) c ON d.driver_id = c.driver_id WHERE d.driver_id = 'D01'",
     "trap_sql": "SELECT SUM(d.season_points_total) AS val1, SUM(c.circuit_points_sum) AS val2 FROM f1_metric_driver_asof d JOIN f1_metric_driver_circuit_asof c ON d.driver_id = c.driver_id WHERE d.driver_id = 'D01'",
+    "question_nl": "For driver 'D01', compare their overall season score total from the driver season summary with the sum of per-circuit scores from the driver-by-circuit summary.",
     "gold_result": [
       [
         55.0,
@@ -1061,6 +1094,7 @@
     ],
     "gold_sql": "SELECT r.pts AS val1, i.lsec AS val2 FROM f1_constructor_team ct JOIN (SELECT team_id, SUM(championship_points) AS pts FROM f1_race_result GROUP BY team_id) r ON ct.team_id = r.team_id JOIN (SELECT team_id, SUM(lost_seconds) AS lsec FROM f1_pit_incident_event GROUP BY team_id) i ON ct.team_id = i.team_id WHERE ct.team_id = 'T01'",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val1, SUM(pi.lost_seconds) AS val2 FROM f1_constructor_team ct JOIN f1_race_result rr ON ct.team_id = rr.team_id JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id WHERE ct.team_id = 'T01'",
+    "question_nl": "For constructor team 'T01', compute its total official race score and its total pit lane incident time loss in seconds.",
     "gold_result": [
       [
         43.0,
@@ -1094,6 +1128,7 @@
     ],
     "gold_sql": "SELECT SUM(d.podium_cnt) AS val FROM f1_metric_driver_asof d JOIN (SELECT DISTINCT driver_id FROM f1_metric_driver_circuit_asof) c ON d.driver_id = c.driver_id",
     "trap_sql": "SELECT SUM(d.podium_cnt) AS val FROM f1_metric_driver_asof d JOIN f1_metric_driver_circuit_asof c ON d.driver_id = c.driver_id",
+    "question_nl": "Across drivers who appear in the driver-by-circuit summary, what is the sum of their season podium finishes from the driver season summary?",
     "gold_result": [
       [
         57
@@ -1126,6 +1161,7 @@
     ],
     "gold_sql": "SELECT SUM(r.pts) AS val1, SUM(i.icnt) AS val2 FROM f1_constructor_team ct JOIN (SELECT team_id, SUM(championship_points) AS pts FROM f1_race_result GROUP BY team_id) r ON ct.team_id = r.team_id JOIN (SELECT team_id, COUNT(*) AS icnt FROM f1_pit_incident_event GROUP BY team_id) i ON ct.team_id = i.team_id",
     "trap_sql": "SELECT SUM(rr.championship_points) AS val1, COUNT(pi.incident_id) AS val2 FROM f1_constructor_team ct JOIN f1_race_result rr ON ct.team_id = rr.team_id JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id",
+    "question_nl": "Across constructor teams that have both Grand Prix race results and pit lane incidents, compute the total official race score and the total count of pit lane incidents.",
     "gold_result": [
       [
         4577.0,
@@ -1158,6 +1194,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT s.store_no) AS store_cnt, ROUND(COUNT(ve.visit_id) * 1.0 / COUNT(DISTINCT s.store_no), 2) AS avg_visits FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no",
     "trap_sql": "SELECT COUNT(DISTINCT s.store_no) AS store_cnt, ROUND(COUNT(ve.visit_id) * 1.0 / COUNT(DISTINCT s.store_no), 2) AS avg_visits FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no",
+    "question_nl": "Across all registered retail stores, report the total store count and the average store check-in visit count per registered store (rounded to 2 decimal places).",
     "gold_result": [
       [
         80,
@@ -1190,6 +1227,7 @@
     ],
     "gold_sql": "SELECT COUNT(*) AS zero_visit_stores FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no WHERE ve.visit_id IS NULL",
     "trap_sql": "SELECT COUNT(*) AS zero_visit_stores FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no WHERE ve.visit_id IS NULL",
+    "question_nl": "How many registered retail stores have zero store check-in visit records?",
     "gold_result": [
       [
         30
@@ -1220,6 +1258,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT s.store_no) AS scnt, COUNT(ve.visit_id) AS vcnt FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no WHERE s.sales_employee_no = 'E03'",
     "trap_sql": "SELECT COUNT(DISTINCT s.store_no) AS scnt, COUNT(ve.visit_id) AS vcnt FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no WHERE s.sales_employee_no = 'E03'",
+    "question_nl": "For territory owner 'E03', report the total count of registered retail stores assigned to them and the total count of check-in visits to those stores.",
     "gold_result": [
       [
         4,
@@ -1252,6 +1291,7 @@
     ],
     "gold_sql": "SELECT ROUND(COALESCE(SUM(ve.dwell_minutes), 0) / COUNT(DISTINCT s.store_no), 2) AS val FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no",
     "trap_sql": "SELECT ROUND(COALESCE(SUM(ve.dwell_minutes), 0) / COUNT(DISTINCT s.store_no), 2) AS val FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no",
+    "question_nl": "Compute the average check-in visit duration in minutes per registered retail store across all registered stores (rounded to 2 decimal places).",
     "gold_result": [
       [
         112.16
@@ -1282,6 +1322,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, ROUND(COUNT(cd.dispute_id) * 1.0 / COUNT(DISTINCT ca.account_id), 2) AS avg_disp FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id",
     "trap_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, ROUND(COUNT(cd.dispute_id) * 1.0 / COUNT(DISTINCT ca.account_id), 2) AS avg_disp FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id",
+    "question_nl": "Across all registered client accounts, report the total account count and the average card dispute event count per registered account (rounded to 2 decimal places).",
     "gold_result": [
       [
         80,
@@ -1314,6 +1355,7 @@
     ],
     "gold_sql": "SELECT COUNT(*) AS zero_dispute_accounts FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id WHERE cd.dispute_id IS NULL",
     "trap_sql": "SELECT COUNT(*) AS zero_dispute_accounts FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id WHERE cd.dispute_id IS NULL",
+    "question_nl": "How many registered client accounts have zero card dispute events?",
     "gold_result": [
       [
         30
@@ -1344,6 +1386,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, COUNT(cd.dispute_id) AS dcnt FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id WHERE ca.relationship_manager_id = 'B03'",
     "trap_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, COUNT(cd.dispute_id) AS dcnt FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id WHERE ca.relationship_manager_id = 'B03'",
+    "question_nl": "For relationship manager 'B03', report the total count of managed client accounts and the total count of card dispute events across those accounts.",
     "gold_result": [
       [
         4,
@@ -1376,6 +1419,7 @@
     ],
     "gold_sql": "SELECT ROUND(COALESCE(SUM(cd.dispute_amount), 0) / COUNT(DISTINCT ca.account_id), 2) AS val FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id",
     "trap_sql": "SELECT ROUND(COALESCE(SUM(cd.dispute_amount), 0) / COUNT(DISTINCT ca.account_id), 2) AS val FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id",
+    "question_nl": "Compute the average card dispute claim amount per registered client account across all registered client accounts (rounded to 2 decimal places).",
     "gold_result": [
       [
         4561.56
@@ -1406,6 +1450,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, ROUND(COUNT(pi.incident_id) * 1.0 / COUNT(DISTINCT ct.team_id), 2) AS avg_inc FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id",
     "trap_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, ROUND(COUNT(pi.incident_id) * 1.0 / COUNT(DISTINCT ct.team_id), 2) AS avg_inc FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id",
+    "question_nl": "Across all registered constructor teams, report the total team count and the average pit lane incident count per registered team (rounded to 2 decimal places).",
     "gold_result": [
       [
         60,
@@ -1438,6 +1483,7 @@
     ],
     "gold_sql": "SELECT COUNT(*) AS zero_incident_teams FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id WHERE pi.incident_id IS NULL",
     "trap_sql": "SELECT COUNT(*) AS zero_incident_teams FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id WHERE pi.incident_id IS NULL",
+    "question_nl": "How many registered constructor teams had zero pit lane incidents?",
     "gold_result": [
       [
         22
@@ -1468,6 +1514,7 @@
     ],
     "gold_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, COUNT(pi.incident_id) AS icnt FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id WHERE ct.lead_driver_id = 'D03'",
     "trap_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, COUNT(pi.incident_id) AS icnt FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id WHERE ct.lead_driver_id = 'D03'",
+    "question_nl": "For contracted lead driver 'D03', report the total count of constructor teams they lead and the total count of pit lane incidents across those teams.",
     "gold_result": [
       [
         4,
@@ -1500,6 +1547,7 @@
     ],
     "gold_sql": "SELECT ROUND(COALESCE(SUM(pi.lost_seconds), 0) / COUNT(DISTINCT ct.team_id), 2) AS val FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id",
     "trap_sql": "SELECT ROUND(COALESCE(SUM(pi.lost_seconds), 0) / COUNT(DISTINCT ct.team_id), 2) AS val FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id",
+    "question_nl": "Compute the average pit lane incident time loss in seconds per registered constructor team across all registered constructor teams (rounded to 2 decimal places).",
     "gold_result": [
       [
         21.94
@@ -1528,6 +1576,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT SUM(sales_amount) AS val FROM rw_sales_order",
     "trap_sql": "SELECT SUM(reward_bonus_points) AS val FROM rw_sales_order",
+    "question_nl": "What is the total 销售额 (sales revenue) across all retail orders?",
     "gold_result": [
       [
         393212.0
@@ -1556,6 +1605,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT ROUND(AVG(wholesale_unit_cost), 2) AS val FROM rw_product",
     "trap_sql": "SELECT ROUND(AVG(list_tag_price), 2) AS val FROM rw_product",
+    "question_nl": "What is the average 批发单价 (wholesale cost, rounded to 2 decimal places) across all catalog products?",
     "gold_result": [
       [
         13.69
@@ -1584,6 +1634,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT COUNT(DISTINCT sales_employee_no) AS val FROM rw_store",
     "trap_sql": "SELECT COUNT(DISTINCT visitor_employee_no) AS val FROM rw_visit_event",
+    "question_nl": "How many distinct 门店归属业代 (store owner reps) are assigned across retail stores?",
     "gold_result": [
       [
         25
@@ -1612,6 +1663,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT SUM(total_sales_win) AS val FROM rw_metric_rep_asof",
     "trap_sql": "SELECT SUM(credit_limit_bonus) AS val FROM rw_store",
+    "question_nl": "What is the sum of 业代全窗销额 (rep window sales) across all sales representatives?",
     "gold_result": [
       [
         214680.0
@@ -1640,6 +1692,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT SUM(principal_amount) AS val FROM fin_loan_contract",
     "trap_sql": "SELECT SUM(withheld_tax_reserve) AS val FROM fin_loan_contract",
+    "question_nl": "What is the total 贷款本金 (loan principal) across all issued loan contracts?",
     "gold_result": [
       [
         25737000.0
@@ -1668,6 +1721,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT ROUND(AVG(annual_interest_rate), 4) AS val FROM fin_loan_product",
     "trap_sql": "SELECT ROUND(AVG(origination_fee_rate), 4) AS val FROM fin_loan_product",
+    "question_nl": "What is the average 年化贷款利率 (loan interest rate, rounded to 4 decimal places) across all loan products?",
     "gold_result": [
       [
         0.0617
@@ -1696,6 +1750,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT MAX(principal_amount) AS val FROM fin_loan_contract",
     "trap_sql": "SELECT MAX(overdraft_penalty_limit) AS val FROM fin_client_account",
+    "question_nl": "What is the maximum 贷款本金 (loan principal) among all issued loan contracts?",
     "gold_result": [
       [
         94900.0
@@ -1724,6 +1779,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT SUM(principal_amount) AS val FROM fin_loan_contract WHERE account_id = 'A01'",
     "trap_sql": "SELECT SUM(withheld_tax_reserve) AS val FROM fin_loan_contract WHERE account_id = 'A01'",
+    "question_nl": "For client account 'A01', what is its total 贷款本金 (loan principal) across issued loan contracts?",
     "gold_result": [
       [
         80000.0
@@ -1752,6 +1808,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT SUM(championship_points) AS val FROM f1_race_result",
     "trap_sql": "SELECT SUM(pit_penalty_points) AS val FROM f1_race_result",
+    "question_nl": "What is the total 锦标赛积分 (race points) across all Grand Prix race entries?",
     "gold_result": [
       [
         4577.0
@@ -1780,6 +1837,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT ROUND(AVG(fastest_lap_sec), 2) AS val FROM f1_race_result",
     "trap_sql": "SELECT ROUND(AVG(warmup_telemetry_sec), 2) AS val FROM f1_race_result",
+    "question_nl": "What is the average 最快圈速 (fastest lap time, rounded to 2 decimal places) across all Grand Prix race entries?",
     "gold_result": [
       [
         86.43
@@ -1808,6 +1866,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT ROUND(AVG(lap_length_km), 2) AS val FROM f1_circuit_track",
     "trap_sql": "SELECT ROUND(AVG(safety_car_buffer_km), 2) AS val FROM f1_circuit_track",
+    "question_nl": "What is the average 赛道单圈长度 (track length, rounded to 2 decimal places) across all Grand Prix circuits?",
     "gold_result": [
       [
         5.51
@@ -1836,6 +1895,7 @@
     "expected_edges": [],
     "gold_sql": "SELECT SUM(championship_points) AS val FROM f1_race_result WHERE race_driver_id = 'D01'",
     "trap_sql": "SELECT SUM(pit_penalty_points) AS val FROM f1_race_result WHERE race_driver_id = 'D01'",
+    "question_nl": "For entry driver 'D01', what is the total 锦标赛积分 (race points) earned in Grand Prix races they drove?",
     "gold_result": [
       [
         55.0

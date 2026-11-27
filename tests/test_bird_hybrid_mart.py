@@ -74,6 +74,60 @@ def test_bird_hybrid_mart_60_queries_and_operator_dominance() -> None:
     assert lex_p["questions_naming_tables_by_group"] == {"A": 0, "B": 0, "C": 9, "D": 9, "E": 9}
     assert lex_p["questions_naming_columns"] == 36
     assert lex_p["questions_naming_columns_by_group"] == {"A": 11, "B": 9, "C": 12, "D": 3, "E": 1}
+    assert lex_p["nl_questions_naming_tables"] == 0, lex_p["nl_leaked_details"]
+    assert lex_p["nl_questions_naming_columns"] == 0, lex_p["nl_leaked_details"]
+    assert lex_p["nl_questions_naming_tables_by_group"] == {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0}
+    assert lex_p["nl_questions_naming_columns_by_group"] == {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0}
+
+
+def test_bird_hybrid_mart_nl_open_retrieval_zero_rule_path(monkeypatch) -> None:
+    """Verify `open_retrieval` mode never calls rule-based seed or retrieval extractors."""
+    import benchmarks.bird_mart_aug.baselines as bl_mod
+
+    build_database(DB_PATH, QUERIES_JSON_PATH)
+    queries = json.loads(QUERIES_JSON_PATH.read_text(encoding="utf-8"))
+    con = duckdb.connect(str(DB_PATH), read_only=True)
+    try:
+        catalogs, ddls, cards = load_domain_metadata(con)
+    finally:
+        con.close()
+
+    def _forbid(*_args, **_kwargs):
+        raise AssertionError("Rule-based extractor must NOT be called in open_retrieval mode")
+
+    monkeypatch.setattr(bl_mod, "infer_seeds_from_question", _forbid)
+    monkeypatch.setattr(bl_mod, "extract_retrieval_query_from_question", _forbid)
+
+    b2_neg = 0
+    b5_neg = 0
+    for q in queries:
+        assert q.get("question_nl"), q["id"]
+        dom = q["domain"]
+        ev_b2 = evaluate_operator_metrics_for_query(
+            "B2_unweighted_flat_bm25",
+            q,
+            catalogs[dom],
+            cards[dom],
+            seed_mode="open_retrieval",
+        )
+        ev_b5 = evaluate_operator_metrics_for_query(
+            "B5_steinermart_full",
+            q,
+            catalogs[dom],
+            cards[dom],
+            seed_mode="open_retrieval",
+        )
+        prompt_b5 = bl_mod.build_prompt_for_baseline(
+            "B5_steinermart_full", q, ddls[dom], ev_b5
+        )
+        assert q["question_nl"] in prompt_b5
+        if ev_b2["neg_inversion"]:
+            b2_neg += 1
+        if ev_b5["neg_inversion"]:
+            b5_neg += 1
+
+    assert b5_neg == 0
+    assert b2_neg >= 7
 
 
 def test_bird_counterfactual_arms_b2g_and_b4g() -> None:

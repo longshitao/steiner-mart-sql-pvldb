@@ -140,11 +140,15 @@ def compute_query_lexical_profile(
     ad_search_strings: set[str] = set()
     table_by_group = {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0}
     column_by_group = {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0}
+    nl_table_by_group = {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0}
+    nl_column_by_group = {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0}
+    nl_leaked_details: list[str] = []
 
     for q in queries:
         dom_id = q["domain"]
         grp = q["group"].split("_")[1]
         q_text = q["question"]
+        q_nl = str(q.get("question_nl") or "")
         if set(infer_seeds_from_question(q_text, dom_id)) == set(q["seeds"]):
             seed_hits += 1
         if grp != "E":
@@ -153,6 +157,23 @@ def compute_query_lexical_profile(
             table_by_group[grp] += 1
         if any(re.search(r"\b" + re.escape(c) + r"\b", q_text) for c in dom_columns[dom_id]):
             column_by_group[grp] += 1
+        if q_nl:
+            hit_tbls = [
+                t
+                for t in sorted(dom_tables[dom_id])
+                if re.search(r"\b" + re.escape(t) + r"\b", q_nl, re.IGNORECASE)
+            ]
+            hit_cols = [
+                c
+                for c in sorted(dom_columns[dom_id])
+                if re.search(r"\b" + re.escape(c) + r"\b", q_nl, re.IGNORECASE)
+            ]
+            if hit_tbls:
+                nl_table_by_group[grp] += 1
+                nl_leaked_details.append(f"{q['id']} tables={hit_tbls}")
+            if hit_cols:
+                nl_column_by_group[grp] += 1
+                nl_leaked_details.append(f"{q['id']} cols={hit_cols}")
 
     return {
         "n_queries": len(queries),
@@ -162,6 +183,11 @@ def compute_query_lexical_profile(
         "questions_naming_tables_by_group": table_by_group,
         "questions_naming_columns": sum(column_by_group.values()),
         "questions_naming_columns_by_group": column_by_group,
+        "nl_questions_naming_tables": sum(nl_table_by_group.values()),
+        "nl_questions_naming_tables_by_group": nl_table_by_group,
+        "nl_questions_naming_columns": sum(nl_column_by_group.values()),
+        "nl_questions_naming_columns_by_group": nl_column_by_group,
+        "nl_leaked_details": nl_leaked_details,
     }
 
 

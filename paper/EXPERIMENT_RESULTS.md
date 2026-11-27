@@ -1,12 +1,12 @@
 # SteinerMart Experimental Results Ledger (Auto-Generated)
 
-- **Generated At (UTC)**: `2026-11-27T07:28:27.544180+00:00`
+- **Generated At (UTC)**: `2026-11-27T11:19:27.611617+00:00`
 - **Reproduction Commands**:
   1. Operator Ablations (Tables 1, 2B, 3A): `python benchmarks/run_operator_ablations.py`
   2. Track A E2E & Cross-Backbone (Tables 2A, 3B): `python benchmarks/run_e2e_ablation_matrix.py --suite core --resume`
   3. Track B Synthetic Benchmark (Table 4): `python benchmarks/bird_mart_aug/run_bird_mart_eval.py --concurrency 6 --resume`
   4. LaTeX & Markdown Table Exporter: `python benchmarks/export_paper_tables.py`
-- **Operator Ablation Execution Time**: `63.81s`
+- **Operator Ablation Execution Time**: `59.95s`
 
 ---
 
@@ -104,6 +104,36 @@
 | **Bare Baseline (Full DDL, No Pillars)** | `M1–M64` (64 cases) | 46/64 (71.9%) | 62/62 = 100.0% (62/64 = 96.9%) | 0.34 (16/63 = 0.25) | 2/64 (3.1%) | 15.6s (15.4s) |
 | **Full SteinerMart** | `M1–M64` (64 cases) | **64/64 (100.0%)** | **60/60 = 100.0% (62/64 = 96.9%)** | 0.19 (10/63 = 0.16) | **0/64 (0.0%)** | 14.7s (14.6s) |
 
+#### 5.1b 1-Shot (0-Rewrite) Accuracy, Max Rewrites, and 30s SLA Breakdown (`M1–M64` vs. Deep-Water `M30–M64`)
+
+| Slice | Configuration | TA (%) | 1-Shot TA (0-Rewrite %) | SLA-TA@30s (%) | Avg / Max Rev. | Avg / P90 Latency |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `M1–M64` (All 64) | Bare Baseline | 46/64 (71.9%) | 41/64 (64.1%) | 44/64 (68.8%) | 0.34 / 6 | 15.6s / 20.6s |
+| `M1–M64` (All 64) | **Full SteinerMart** | **64/64 (100.0%)** | **56/64 (87.5%)** | **60/64 (93.8%)** | **0.19 / 2** | 14.7s / 24.5s |
+| `M30–M64` (Deep-Water 35) | Bare Baseline | 26/35 (74.3%) | 25/35 (71.4%) | 25/35 (71.4%) | 0.34 / 6 | 15.0s / 22.8s |
+| `M30–M64` (Deep-Water 35) | **Full SteinerMart** | **35/35 (100.0%)** | **32/35 (91.4%)** | **33/35 (94.3%)** | **0.14 / 2** | 14.6s / 24.8s |
+
+### 5.2 De-Ceiling Lightweight Flash Ablation on 12 Deep-Water `M30–M64` Complex Cases (`e2e_deepwater_ablation.json`)
+
+| Backbone | Ablation Arm | TA (%) | 1-Shot TA (%) | SLA-TA@30s (%) | VSR (%) | Avg / Max Rev. | Gate Viol. | Avg / P90 Latency |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `qwen3.7-flash (alias: qwen-chat)` | **Full SteinerMart** | 10/12 (83.3%) | 9/12 (75.0%) | 9/12 (75.0%) | 100.0% | 0.25 / 2 | 0/12 | 15.7s / 27.4s |
+| `qwen3.7-flash (alias: qwen-chat)` | **w/o Tier-3 Composite Decorator ($\Phi_{\text{Tier-3}}$)** | 5/12 (41.7%) | 2/12 (16.7%) | 5/12 (41.7%) | 91.7% | 0.50 / 1 | 0/12 | 18.6s / 20.3s |
+| `qwen3.7-flash (alias: qwen-chat)` | **w/o Cascaded Preprocess (Static Skills Only)** | 4/12 (33.3%) | 1/12 (8.3%) | 4/12 (33.3%) | 91.7% | 0.75 / 3 | 0/12 | 16.2s / 26.7s |
+| `qwen3.7-flash (alias: qwen-chat)` | **w/o Directed & Wormhole Graph Weights** | 9/12 (75.0%) | 5/12 (41.7%) | 9/12 (75.0%) | 100.0% | 0.75 / 4 | 0/12 | 14.5s / 20.6s |
+| `qwen3.7-flash (alias: qwen-chat)` | **w/o Role Tag Conditioning** | 10/12 (83.3%) | 6/12 (50.0%) | 10/12 (83.3%) | 91.7% | 0.42 / 2 | 0/12 | 12.7s / 19.7s |
+| `qwen3.7-flash (alias: qwen-chat)` | **w/o Negation Strip & 5:2:1 BM25F** | 9/12 (75.0%) | 8/12 (66.7%) | 9/12 (75.0%) | 100.0% | 0.50 / 2 | 0/12 | 14.2s / 22.3s |
+| `qwen3.7-flash (alias: qwen-chat)` | **w/o Pre-Execution Gates (TABLE_GATE + JOIN_GATE)** | 9/12 (75.0%) | 7/12 (58.3%) | 8/12 (66.7%) | 91.7% | 0.33 / 1 | 0/12 | 13.8s / 19.6s |
+| `qwen3.7-flash (alias: qwen-chat)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 6/12 (50.0%) | 4/12 (33.3%) | 6/12 (50.0%) | 91.7% | 0.42 / 2 | 0/12 | 15.0s / 21.8s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **Full SteinerMart** | 11/12 (91.7%) | 10/12 (83.3%) | 11/12 (91.7%) | 100.0% | 0.17 / 1 | 0/12 | 8.3s / 10.0s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **w/o Tier-3 Composite Decorator ($\Phi_{\text{Tier-3}}$)** | 6/12 (50.0%) | 4/12 (33.3%) | 6/12 (50.0%) | 100.0% | 0.33 / 1 | 0/12 | 8.7s / 11.0s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **w/o Cascaded Preprocess (Static Skills Only)** | 6/12 (50.0%) | 5/12 (41.7%) | 6/12 (50.0%) | 100.0% | 0.42 / 2 | 0/12 | 8.4s / 10.3s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **w/o Directed & Wormhole Graph Weights** | 12/12 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) | 100.0% | 0.08 / 1 | 0/12 | 8.1s / 9.2s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **w/o Role Tag Conditioning** | 11/12 (91.7%) | 9/12 (75.0%) | 11/12 (91.7%) | 100.0% | 0.17 / 1 | 0/12 | 8.8s / 10.2s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **w/o Negation Strip & 5:2:1 BM25F** | 8/12 (66.7%) | 6/12 (50.0%) | 8/12 (66.7%) | 100.0% | 0.17 / 1 | 0/12 | 9.6s / 11.7s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **w/o Pre-Execution Gates (TABLE_GATE + JOIN_GATE)** | 11/12 (91.7%) | 10/12 (83.3%) | 11/12 (91.7%) | 100.0% | 0.25 / 2 | 0/12 | 9.3s / 12.0s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 8/12 (66.7%) | 6/12 (50.0%) | 8/12 (66.7%) | 100.0% | 0.50 / 3 | 0/12 | 13.1s / 19.5s |
+
 ---
 
 ## 6. Table 4: Track B Synthetic `BIRD-HybridMart` Augmentation & SOTA Comparison (`qwen3.7-max (alias: qwen-max)`)
@@ -134,13 +164,65 @@
 | **B4g** | 6/12 (50.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) |
 | **B5** | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) |
 
+### 6.3 Open-Seed Identifier-Free `BIRD-HybridMart-NL` (`--seed-mode open_retrieval`, `bird_hybrid_mart_open_nl.json`)
+
+- **Identifier-Free Verification (`question_nl`)**: `0/60` questions name physical tables; `0/60` questions name physical columns; zero calls to `infer_seeds_from_question` or `extract_retrieval_query_from_question`.
+
+| Baseline / System | Seed EM (%) | Seed Recall (%) | Top-1 Col Hit (%) | Negation Inversion (↓) | Open-Seed JC-EM (%) | Fan-Out Recall (%) | Valid SQL (VSR %) | Execution Accuracy (EX %) | Trap Incidence (↓) | Avg Prompt Tokens |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **B1: Full-DDL Prompting (No Graph, No Gates)** | — | — | — | — | — | — | 60/60 (100.0%) | **50/60 (83.3%)** | 5/60 (8.3%) | 1497 |
+| **B2: Unweighted Graph + Flat Raw BM25** | 40/60 (66.7%) | 88.9% | 33/60 (55.0%) | 7/12 (58.3%) | 11/60 (18.3%) | 0/12 (0.0%) | 60/60 (100.0%) | **43/60 (71.7%)** | 9/60 (15.0%) | 446 |
+| **B3: B2 + Exec-Error Self-Correction (2 Rounds)** | 40/60 (66.7%) | 88.9% | 33/60 (55.0%) | 7/12 (58.3%) | 11/60 (18.3%) | 0/12 (0.0%) | 60/60 (100.0%) | **42/60 (70.0%)** | 9/60 (15.0%) | 446 |
+| **B2g: B2 + Pre-Exec Gates (2-Round Retry)** | 40/60 (66.7%) | 88.9% | 33/60 (55.0%) | 7/12 (58.3%) | 11/60 (18.3%) | 0/12 (0.0%) | 60/60 (100.0%) | **42/60 (70.0%)** | 10/60 (16.7%) | 446 |
+| **B4: Directed Closure (No Role-Wt/Gates) + Flat Raw BM25** | 40/60 (66.7%) | 88.9% | 33/60 (55.0%) | 7/12 (58.3%) | 38/60 (63.3%) | 12/12 (100.0%) | 60/60 (100.0%) | **49/60 (81.7%)** | 2/60 (3.3%) | 436 |
+| **B4g: B4 + Pre-Exec Gates (2-Round Retry)** | 40/60 (66.7%) | 88.9% | 33/60 (55.0%) | 7/12 (58.3%) | 38/60 (63.3%) | 12/12 (100.0%) | 59/60 (98.3%) | **51/60 (85.0%)** | 1/60 (1.7%) | 436 |
+| **B5: SteinerMart (Full + Pre-Execution Gates)** | 36/60 (60.0%) | 86.7% | 35/60 (58.3%) | 0/12 (0.0%) | 41/60 (68.3%) | 12/12 (100.0%) | 59/60 (98.3%) | **52/60 (86.7%)** | 0/60 (0.0%) | 427 |
+
+- **Open-Seed `B2 -> B5`**: `43/60` $\to$ **`52/60`**, `+12/-3`, two-sided exact McNemar **`p = 0.03516`**.
+- **Open-Seed `B3 -> B5`**: `42/60` $\to$ **`52/60`**, `+13/-3`, two-sided exact McNemar **`p = 0.02127`**.
+- **Open-Seed `B2g -> B5`**: `42/60` $\to$ **`52/60`**, `+12/-2`, two-sided exact McNemar **`p = 0.01294`**.
+
 ---
 
 ## 7. Deterministic Four-Pillar Operator Latency Profile (50 Warm Iterations)
 
 - **Schema Multigraph**: `31` tables, `29` relationships (`58` directed edges)
-- **Pillar 1 (`intent_preprocess`)**: `52.29 ms`
-- **Pillar 2 (`search_table_schema`, Dual-View BM25F + Vector)**: `92.47 ms`
-- **Pillar 3 (`resolve_join_closure`, In-Memory `MultiDiGraph`)**: `2.9 ms` (`36.25 ms` with cold DuckDB `S7` load)
-- **Pillar 4 (`check_table_gate` + `check_join_gate`)**: `0.021 ms`
-- **Total Warm Pipeline Overhead**: **`147.68 ms`** (`181.03 ms` cold)
+- **Pillar 1 (`intent_preprocess`)**: `54.4 ms`
+- **Pillar 2 (`search_table_schema`, Dual-View BM25F + Vector)**: `96.68 ms`
+- **Pillar 3 (`resolve_join_closure`, In-Memory `MultiDiGraph`)**: `2.91 ms` (`36.72 ms` with cold DuckDB `S7` load)
+- **Pillar 4 (`check_table_gate` + `check_join_gate`)**: `0.015 ms`
+- **Total Warm Pipeline Overhead**: **`154.0 ms`** (`187.81 ms` cold)
+
+---
+
+## 8. Table 5: Frozen-Engine Blind Held-Out Enterprise Split (`H1–H24`) & Dual-Backbone 2×2 Factorial Attribution
+
+- **Freeze Anchor**: `heldout-freeze` (`71f00590`, `freeze_diff_clean=True`)
+- **Entity Non-Overlap vs. `M1–M64`**: Unseen people `['沈磊', '许轩', '赵永明']`; unseen `atlas_l3` `['中国地方特色', '乌冬面', '壹系列', '大麦野系列', '花色挂面', '麦香农庄']` (`6/6`); unseen `channel_l2` `['一二超', '批发', '批发兼零售', '连锁便利']` (`4/4`); unseen homonym stores `['华商丰铭超市', '华商瑞悦超市']`.
+
+| Backbone | Experimental Arm | Runs | SQL-EX (% Mean ± SD) | 1-Shot SQL-EX | SLA-EX@30s | TA (% Mean ± SD) | Gate Viol. | Avg / Max Rev. | Avg / P90 Latency |
+| :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `qwen3.7-max (alias: qwen-max)` | Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) | 3 | **66.7% ± 0.0%** (`[16, 16, 16]`) | 56.9% | 66.7% | 54.2% ± 4.2% | 2.3 (3,2,2) | 0.21 / 2 | 17.6s / 21.9s |
+| `qwen3.7-max (alias: qwen-max)` | w/o Cascaded Preprocess (Static Skills Only) | 3 | **65.3% ± 2.4%** (`[16, 16, 15]`) | 57.0% | 63.9% | 59.7% ± 4.8% | 0.0 (0,0,0) | 0.35 / 3 | 18.9s / 26.1s |
+| `qwen3.7-max (alias: qwen-max)` | Pillar 1 Only (Cascaded Grounding w/o Directed Closure, Dual-View BM25F, or Gates) | 3 | **86.1% ± 2.4%** (`[20, 21, 21]`) | 75.0% | 77.8% | 70.9% ± 7.2% | 1.7 (2,3,0) | 0.12 / 2 | 18.2s / 25.5s |
+| `qwen3.7-max (alias: qwen-max)` | Full SteinerMart | 3 | **86.1% ± 2.4%** (`[20, 21, 21]`) | 70.8% | 79.2% | 79.2% ± 4.2% | 0.0 (0,0,0) | 0.26 / 2 | 19.4s / 27.8s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) | 1 | **62.5% ± 0.0%** (`[15]`) | 54.2% | 62.5% | 62.5% ± 0.0% | 1/24 | 0.29 / 3 | 10.9s / 13.2s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | Full SteinerMart | 1 | **79.2% ± 0.0%** (`[19]`) | 62.5% | 79.2% | 79.2% ± 0.0% | 0/24 | 0.29 / 1 | 10.7s / 14.1s |
+| `qwen3.7-flash (alias: qwen-chat)` | Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) | 1 | **62.5% ± 0.0%** (`[15]`) | 50.0% | 54.2% | 45.8% ± 0.0% | 2/24 | 0.17 / 1 | 20.0s / 28.1s |
+| `qwen3.7-flash (alias: qwen-chat)` | Full SteinerMart | 1 | **66.7% ± 0.0%** (`[16]`) | 54.2% | 58.3% | 58.3% ± 0.0% | 0/24 | 0.46 / 4 | 17.8s / 26.8s |
+| `qwen3.7-flash (alias: qwen-chat)` | w/o Cascaded Preprocess (Static Skills Only) | 1 | **75.0% ± 0.0%** (`[18]`) | 58.3% | 75.0% | 66.7% ± 0.0% | 0/24 | 0.46 / 3 | 11.8s / 16.0s |
+| `qwen3.7-flash (alias: qwen-chat)` | Pillar 1 Only (Cascaded Grounding w/o Directed Closure, Dual-View BM25F, or Gates) | 1 | **70.8% ± 0.0%** (`[17]`) | 66.7% | 70.8% | 58.3% ± 0.0% | 2/24 | 0.08 / 1 | 10.6s / 21.5s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | w/o Cascaded Preprocess (Static Skills Only) | 1 | **58.3% ± 0.0%** (`[14]`) | 45.8% | 58.3% | 62.5% ± 0.0% | 0/24 | 0.42 / 2 | 6.6s / 8.6s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | Pillar 1 Only (Cascaded Grounding w/o Directed Closure, Dual-View BM25F, or Gates) | 1 | **83.3% ± 0.0%** (`[20]`) | 79.2% | 83.3% | 70.8% ± 0.0% | 3/24 | 0.08 / 1 | 6.2s / 8.4s |
+
+### 8.1 Paired Exact Two-Sided McNemar Contrasts (`SQL-EX` & `TA`)
+
+- **Unmasked Pillars 2–4 (`Bare H0 -> Pillars 2–4 Only H1`, 3-Run Majority `SQL-EX`)**: `16/24 (66.7%, 95% CI [46.7%, 82.0%])` $\to$ **`16/24 (66.7%, 95% CI [46.7%, 82.0%])`**, `+0/-0` (`+[]` / `-[]`), two-sided exact McNemar **`p = 1`**.
+- **Unmasked Pillars 2–4 (`Bare H0 -> Pillars 2–4 Only H1`, 3-Run Majority `TA`)**: `13/24 (54.2%, 95% CI [35.1%, 72.1%])` $\to$ **`15/24 (62.5%, 95% CI [42.7%, 78.8%])`**, `+2/-0` (`+['h5', 'h9']` / `-[]`), two-sided exact McNemar **`p = 0.5`**.
+- **Pillars 2–4 atop Pillar 1 (`Pillar 1 Only H2 -> Full H3`, 3-Run Majority `SQL-EX`)**: `21/24 (87.5%, 95% CI [69.0%, 95.7%])` $\to$ **`21/24 (87.5%, 95% CI [69.0%, 95.7%])`**, `+0/-0` (`+[]` / `-[]`), two-sided exact McNemar **`p = 1`**.
+- **Pillars 2–4 atop Pillar 1 (`Pillar 1 Only H2 -> Full H3`, 3-Run Majority `TA`)**: `17/24 (70.8%, 95% CI [50.8%, 85.1%])` $\to$ **`19/24 (79.2%, 95% CI [59.5%, 90.8%])`**, `+2/-0` (`+['h4', 'h22']` / `-[]`), two-sided exact McNemar **`p = 0.5`**.
+- **Pillar 1 Out-of-Sample Gain (`Pillars 2–4 Only H1 -> Full H3`, 3-Run Majority `SQL-EX`)**: `16/24 (66.7%, 95% CI [46.7%, 82.0%])` $\to$ **`21/24 (87.5%, 95% CI [69.0%, 95.7%])`**, `+5/-0` (`+['h4', 'h10', 'h19', 'h20', 'h23']` / `-[]`), two-sided exact McNemar **`p = 0.0625`**.
+- **Overall Four-Pillar Out-of-Sample Gain (`Bare H0 -> Full H3`, 3-Run Majority `SQL-EX`)**: `16/24 (66.7%, 95% CI [46.7%, 82.0%])` $\to$ **`21/24 (87.5%, 95% CI [69.0%, 95.7%])`**, `+5/-0` (`+['h4', 'h10', 'h19', 'h20', 'h23']` / `-[]`), two-sided exact McNemar **`p = 0.0625`**.
+- **Overall Four-Pillar Out-of-Sample Gain (`Bare H0 -> Full H3`, 3-Run Majority `TA`)**: `13/24 (54.2%, 95% CI [35.1%, 72.1%])` $\to$ **`19/24 (79.2%, 95% CI [59.5%, 90.8%])`**, `+6/-0` (`+['h4', 'h9', 'h10', 'h19', 'h20', 'h23']` / `-[]`), two-sided exact McNemar **`p = 0.03125`**.
+- **DeepSeek-V4.1-Flash Out-of-Sample Gain (`Bare -> Full`, `SQL-EX` = `TA`)**: `15/24 (62.5%, 95% CI [42.7%, 78.8%])` $\to$ **`19/24 (79.2%, 95% CI [59.5%, 90.8%])`**, `+4/-0` (`+['h4', 'h19', 'h20', 'h23']` / `-[]`), two-sided exact McNemar **`p = 0.125`**.
+- **qwen3.7-flash Out-of-Sample Gain (`Bare -> Full`, `TA`)**: `11/24 (45.8%, 95% CI [27.9%, 64.9%])` $\to$ **`14/24 (58.3%, 95% CI [38.8%, 75.5%])`**, `+7/-4` (`+['h4', 'h5', 'h7', 'h13', 'h16', 'h19', 'h20']` / `-['h3', 'h12', 'h18', 'h22']`), two-sided exact McNemar **`p = 0.5488`**.

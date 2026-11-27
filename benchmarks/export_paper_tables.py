@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +117,7 @@ def _render_table3a_latex(t3a: dict[str, Any]) -> str:
         "\\begin{table*}[t]",
         "\\centering",
         "\\footnotesize",
+        "\\renewcommand{\\arraystretch}{0.94}",
         "\\setlength{\\tabcolsep}{3.5pt}",
         "\\caption{Compile-Time ORM Internalization Persistent System Prompt Token Reduction Ledger (Measured via Qwen2.5 BPE Tokenizer).}",
         "\\label{tab:table3a_prompt_ledger}",
@@ -216,6 +218,63 @@ def _sort_table2a(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(summaries, key=lambda x: order_map.get(x.get("arm_key", ""), 999))
 
 
+def _extract_sla_from_cases(
+    cases_dict: dict[str, Any] | list[dict[str, Any]],
+    *,
+    key_ok: str = "ok",
+    filter_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    c_list = list(cases_dict.values()) if isinstance(cases_dict, dict) else list(cases_dict)
+    if filter_ids is not None:
+        c_list = [c for c in c_list if str(c.get("case_id") or "") in filter_ids]
+    n = len(c_list)
+    if n == 0:
+        return {
+            "n": 0,
+            "ok_pass": 0,
+            "ok_pct": 0.0,
+            "oneshot_pass": 0,
+            "oneshot_pct": 0.0,
+            "sla30_pass": 0,
+            "sla30_pct": 0.0,
+            "avg_rev": 0.0,
+            "tot_rev": 0,
+            "max_rev": 0,
+            "avg_lat": 0.0,
+            "p90_lat": 0.0,
+            "gv": 0,
+        }
+    ok_p = sum(1 for c in c_list if c.get(key_ok))
+    os_p = sum(1 for c in c_list if c.get(key_ok) and int(c.get("sql_rewrites") or 0) == 0)
+    sla_p = sum(1 for c in c_list if c.get(key_ok) and float(c.get("question_s") or 0.0) <= 30.0)
+    revs = [int(c.get("sql_rewrites") or 0) for c in c_list]
+    lats = sorted(float(c.get("question_s") or 0.0) for c in c_list)
+    gv = sum(1 for c in c_list if c.get("gate_violation"))
+    return {
+        "n": n,
+        "ok_pass": ok_p,
+        "ok_pct": round(100.0 * ok_p / n, 1),
+        "oneshot_pass": os_p,
+        "oneshot_pct": round(100.0 * os_p / n, 1),
+        "sla30_pass": sla_p,
+        "sla30_pct": round(100.0 * sla_p / n, 1),
+        "avg_rev": round(sum(revs) / n, 2),
+        "tot_rev": sum(revs),
+        "max_rev": max(revs, default=0),
+        "avg_lat": round(sum(lats) / n, 1),
+        "p90_lat": round(lats[min(n - 1, int(0.9 * n))], 1),
+        "gv": gv,
+    }
+
+
+def _lookup_run_sla(doc: dict[str, Any], model: str, arm_key: str, *, key_ok: str = "ok") -> dict[str, Any]:
+    runs = doc.get("runs") or {}
+    rk = f"{model}::{arm_key}"
+    if rk in runs:
+        return _extract_sla_from_cases(runs[rk].get("cases") or {}, key_ok=key_ok)
+    return _extract_sla_from_cases({}, key_ok=key_ok)
+
+
 def _render_table2a_latex(e2e: dict[str, Any]) -> str:
     summaries = _sort_table2a(
         [
@@ -229,32 +288,37 @@ def _render_table2a_latex(e2e: dict[str, Any]) -> str:
         "\\begin{table*}[t]",
         "\\centering",
         "\\footnotesize",
-        "\\setlength{\\tabcolsep}{4pt}",
-        "\\caption{End-to-End Controlled Ablation of Cascaded Preprocess ($\\Phi_{\\text{Tier-3}} \\circ \\Phi_{\\text{Tier-2}}$), Directed Steiner Closure, and Pre-Execution Gates on Track A (12-Case Core; Backbone: \\texttt{qwen3.7-max}, LiteLLM alias \\texttt{qwen-max}; \\textbf{TA} = Task Accuracy).}",
+        "\\setlength{\\tabcolsep}{3.8pt}",
+        "\\caption{End-to-End Controlled Ablation on Track A (12-Case Core; \\texttt{qwen3.7-max}, non-thinking; \\textbf{1-Shot}: 0-rewrite pass; \\textbf{SLA@30s}: pass within $\\le 30\\text{s}$).}",
         "\\label{tab:table2a_e2e_ablation}",
-        "\\begin{tabularx}{\\textwidth}{>{\\raggedright\\arraybackslash}Xccccc}",
+        "\\begin{tabularx}{\\textwidth}{>{\\raggedright\\arraybackslash}Xccccccc}",
         "\\toprule",
         "\\textbf{System Configuration / Ablation Arm} & "
         "\\textbf{TA} & "
+        "\\textbf{1-Shot} & "
+        "\\textbf{SLA@30s} & "
         "\\textbf{VSR} & "
-        "\\textbf{Avg Rev.} & "
-        "\\textbf{Violations ($\\downarrow$)} & "
-        "\\textbf{Latency} \\\\",
+        "\\textbf{Avg/Max Rev.} & "
+        "\\textbf{Viol. ($\\downarrow$)} & "
+        "\\textbf{Avg/P90} \\\\",
         "\\midrule",
     ]
     for s in summaries:
+        sla = _lookup_run_sla(e2e, s["model"], s["arm_key"])
         name = _latex_arm_label(s["arm_label"])
         ex = f"{s['ex_pass']}/{s['n_cases']} ({s['ex_pct']}\\%)"
-        vsr = f"{s['vsr_pass']}/{s['n_cases']} ({s['vsr_pct']}\\%)"
-        rw = f"{s['avg_sql_rewrites']:.2f}"
-        gv = f"{s['gate_violations']}/{s['n_cases']} ({s['gate_violation_pct']}\\%)"
-        lat = f"{s['avg_latency_s']:.1f}s"
+        os_str = f"{sla['oneshot_pct']}\\%"
+        sla_str = f"{sla['sla30_pct']}\\%"
+        vsr = f"{s['vsr_pct']}\\%"
+        rw = f"{s['avg_sql_rewrites']:.2f} / {sla['max_rev']}"
+        gv = f"{s['gate_violations']}/{s['n_cases']}"
+        lat = f"{s['avg_latency_s']:.1f} / {sla['p90_lat']:.1f}s"
         if s["arm_key"] == "full":
             lines.append(
-                f"\\textbf{{{name}}} & \\textbf{{{ex}}} & \\textbf{{{vsr}}} & \\textbf{{{rw}}} & \\textbf{{{gv}}} & \\textbf{{{lat}}} \\\\"
+                f"\\textbf{{{name}}} & \\textbf{{{ex}}} & \\textbf{{{os_str}}} & \\textbf{{{sla_str}}} & \\textbf{{{vsr}}} & \\textbf{{{rw}}} & \\textbf{{{gv}}} & \\textbf{{{lat}}} \\\\"
             )
         else:
-            lines.append(f"{name} & {ex} & {vsr} & {rw} & {gv} & {lat} \\\\")
+            lines.append(f"{name} & {ex} & {os_str} & {sla_str} & {vsr} & {rw} & {gv} & {lat} \\\\")
     lines.extend(["\\bottomrule", "\\end{tabularx}", "\\end{table*}", ""])
     return "\n".join(lines)
 
@@ -270,28 +334,31 @@ def _render_table3b_latex(e2e: dict[str, Any]) -> str:
         "\\begin{table*}[t]",
         "\\centering",
         "\\footnotesize",
-        "\\setlength{\\tabcolsep}{4pt}",
-        "\\caption{Cross-Backbone Generalization across Three Model Families on Track A (12-Case Core; \\textbf{TA} = Task Accuracy): Alibaba Qwen3.7 (\\texttt{qwen3.7-max/plus/flash}), DeepSeek (\\texttt{DeepSeek-V4.1-Flash}), and Google Gemini (\\texttt{Gemini 3.8 Flash}); LiteLLM aliases: \\texttt{qwen-max}, \\texttt{qwen-plus}, \\texttt{qwen-chat}, \\texttt{deepseek-flash}, \\texttt{gemini-3.8-flash} (thinking), \\texttt{gemini-3.8-flash-nothink} (non-thinking).}",
+        "\\setlength{\\tabcolsep}{3.6pt}",
+        "\\caption{Cross-Backbone Generalization and Interactive SLA ($\\le 30\\text{s}$ Patience Cliff) across Three Model Families on Track A (12-Case Core): Alibaba Qwen3.7, DeepSeek-V4.1-Flash, and Google Gemini 3.8 Flash (default thinking vs.\\ non-thinking).}",
         "\\label{tab:table3b_cross_backbone}",
-        "\\begin{tabularx}{\\textwidth}{l>{\\raggedright\\arraybackslash}Xccccc}",
+        "\\begin{tabularx}{\\textwidth}{l>{\\raggedright\\arraybackslash}Xccccccc}",
         "\\toprule",
-        "\\textbf{Backbone} & \\textbf{Configuration} & \\textbf{TA} & \\textbf{VSR} & \\textbf{Avg Rev.} & \\textbf{Viol.} & \\textbf{Latency} \\\\",
+        "\\textbf{Backbone} & \\textbf{Configuration} & \\textbf{TA} & \\textbf{1-Shot} & \\textbf{SLA@30s} & \\textbf{VSR} & \\textbf{Avg/Max Rev.} & \\textbf{Viol.} & \\textbf{Avg/P90} \\\\",
         "\\midrule",
     ]
     for s in summaries:
+        sla = _lookup_run_sla(e2e, s["model"], s["arm_key"])
         m = _short_model_name(s["model"]).replace("_", "\\_")
         arm = _latex_arm_label(s["arm_label"])
         ex = f"{s['ex_pass']}/{s['n_cases']} ({s['ex_pct']}\\%)"
-        vsr = f"{s['vsr_pass']}/{s['n_cases']} ({s['vsr_pct']}\\%)"
-        rw = f"{s['avg_sql_rewrites']:.2f}"
+        os_str = f"{sla['oneshot_pct']}\\%"
+        sla_str = f"{sla['sla30_pct']}\\%"
+        vsr = f"{s['vsr_pct']}\\%"
+        rw = f"{s['avg_sql_rewrites']:.2f} / {sla['max_rev']}"
         gv = f"{s['gate_violations']}/{s['n_cases']}"
-        lat = f"{s['avg_latency_s']:.1f}s"
+        lat = f"{s['avg_latency_s']:.1f} / {sla['p90_lat']:.1f}s"
         if s["arm_key"] == "full":
             lines.append(
-                f"\\textbf{{{m}}} & \\textbf{{{arm}}} & \\textbf{{{ex}}} & \\textbf{{{vsr}}} & \\textbf{{{rw}}} & \\textbf{{{gv}}} & \\textbf{{{lat}}} \\\\"
+                f"\\textbf{{{m}}} & \\textbf{{{arm}}} & \\textbf{{{ex}}} & \\textbf{{{os_str}}} & \\textbf{{{sla_str}}} & \\textbf{{{vsr}}} & \\textbf{{{rw}}} & \\textbf{{{gv}}} & \\textbf{{{lat}}} \\\\"
             )
         else:
-            lines.append(f"{m} & {arm} & {ex} & {vsr} & {rw} & {gv} & {lat} \\\\")
+            lines.append(f"{m} & {arm} & {ex} & {os_str} & {sla_str} & {vsr} & {rw} & {gv} & {lat} \\\\")
     lines.extend(["\\bottomrule", "\\end{tabularx}", "\\end{table*}", ""])
     return "\n".join(lines)
 
@@ -311,51 +378,87 @@ def _bird_label(s: dict[str, Any]) -> str:
     return BIRD_BASELINE_LABELS.get(s.get("code", ""), s.get("label", ""))
 
 
-def _render_table4_latex(bird: dict[str, Any]) -> str:
+def _render_table4_latex(
+    bird: dict[str, Any], bird_open: dict[str, Any] | None = None
+) -> str:
     summaries = bird.get("summaries") or []
     lines = [
         "% Auto-generated by benchmarks/export_paper_tables.py -- DO NOT EDIT MANUALLY",
         "\\begin{table*}[t]",
         "\\centering",
         "\\footnotesize",
+        "\\renewcommand{\\arraystretch}{0.91}",
         "\\setlength{\\tabcolsep}{3.5pt}",
-        "\\caption{Track B Synthetic Hybrid Warehouse Benchmark Evaluation on \\texttt{BIRD-HybridMart} (60 Queries across Retail, Financial, and Formula-1 Domains with Injected Materialized Marts and Defensive Negative Comments; Backbone: \\texttt{qwen3.7-max}; B2 adapts unweighted pathfinding linking~\\cite{safdarian2026schemagraphsql} and B3 adds a 2-round execution-error self-correction loop~\\cite{pourreza2023dinsql,talaei2024chess,chen2024selfdebug}).}",
+        "\\caption{Track B Synthetic Hybrid Warehouse Evaluation on \\texttt{BIRD-HybridMart} (60 Queries across Retail, Financial, and Formula-1 Domains; Backbone: \\texttt{qwen3.7-max}): Panel~A isolates post-seed closure and pre-execution gating; Panel~B evaluates identifier-free \\texttt{BIRD-HybridMart-NL} ($0/60$ table/column names) with open-domain schema-linked seeds~\\cite{safdarian2026schemagraphsql,pourreza2023dinsql,talaei2024chess,chen2024selfdebug}.}",
         "\\label{tab:table4_bird_hybrid_mart}",
         "\\begin{tabularx}{\\textwidth}{>{\\raggedright\\arraybackslash}Xccccccc}",
         "\\toprule",
         "\\textbf{Baseline / System} & "
-        "\\textbf{Top-1} & "
+        "\\textbf{Top-1 / SeedR} & "
         "\\textbf{Neg. Inv. ($\\downarrow$)} & "
         "\\textbf{JC-EM} & "
         "\\textbf{Fan-Out} & "
-        "\\textbf{VSR} & "
+        "\\textbf{Traps ($\\downarrow$)} & "
         "\\textbf{EX} & "
         "\\textbf{Avg Tok.} \\\\",
         "\\midrule",
+        "\\multicolumn{8}{l}{\\textit{Panel A: Controlled Post-Seed Isolation (60/60 Rule-Extracted Gold Seeds)}} \\\\",
     ]
     for s in summaries:
         name = _bird_label(s).replace("&", "\\&").replace("_", "\\_")
         if s["code"] == "B1":
-            top1 = "---"
+            col1 = "---"
             ninv = "---"
             jcem = "---"
             frec = "---"
         else:
-            top1 = f"{s['top1_hit_pct']}\\%"
+            col1 = f"{s['top1_hit_pct']}\\% / 100\\%"
             ninv = f"{s['neg_inversion_count']}/{s['neg_inversion_total']} ({s['neg_inversion_pct']}\\%)"
             jcem = f"{s['jc_em_pct']}\\%"
             frec = f"{s['fanout_recall_pct']}\\%"
-        vsr = f"{s['vsr_pct']}\\%"
+        traps = f"{s['trap_hit_count']}/{s['n_queries']}"
         ex = f"{s['ex_count']}/{s['n_queries']} ({s['ex_pct']}\\%)"
         tok = f"{s['avg_prompt_tokens']}"
         if s["code"] == "B5":
             lines.append(
-                f"\\textbf{{{name}}} & \\textbf{{{top1}}} & \\textbf{{{ninv}}} & \\textbf{{{jcem}}} & \\textbf{{{frec}}} & \\textbf{{{vsr}}} & \\textbf{{{ex}}} & \\textbf{{{tok}}} \\\\"
+                f"\\textbf{{{name}}} & \\textbf{{{col1}}} & \\textbf{{{ninv}}} & \\textbf{{{jcem}}} & \\textbf{{{frec}}} & \\textbf{{{traps}}} & \\textbf{{{ex}}} & \\textbf{{{tok}}} \\\\"
             )
         else:
             lines.append(
-                f"{name} & {top1} & {ninv} & {jcem} & {frec} & {vsr} & {ex} & {tok} \\\\"
+                f"{name} & {col1} & {ninv} & {jcem} & {frec} & {traps} & {ex} & {tok} \\\\"
             )
+
+    if bird_open and bird_open.get("summaries"):
+        lines.extend(
+            [
+                "\\midrule",
+                "\\multicolumn{8}{l}{\\textit{Panel B: Identifier-Free \\texttt{BIRD-HybridMart-NL} ($0/60$ Table/Column Names, Open-Domain Retrieval + LLM Seed Linking)}} \\\\",
+            ]
+        )
+        for s in bird_open["summaries"]:
+            name = _bird_label(s).replace("&", "\\&").replace("_", "\\_")
+            if s["code"] == "B1":
+                col1 = "---"
+                ninv = "---"
+                jcem = "---"
+                frec = "---"
+            else:
+                srec = s.get("seed_recall_pct", 0.0)
+                col1 = f"{s['top1_hit_pct']}\\% / {srec}\\%"
+                ninv = f"{s['neg_inversion_count']}/{s['neg_inversion_total']} ({s['neg_inversion_pct']}\\%)"
+                jcem = f"{s['jc_em_pct']}\\%"
+                frec = f"{s['fanout_recall_pct']}\\%"
+            traps = f"{s['trap_hit_count']}/{s['n_queries']}"
+            ex = f"{s['ex_count']}/{s['n_queries']} ({s['ex_pct']}\\%)"
+            tok = f"{s['avg_prompt_tokens']}"
+            if s["code"] == "B5":
+                lines.append(
+                    f"\\textbf{{{name}}} & \\textbf{{{col1}}} & \\textbf{{{ninv}}} & \\textbf{{{jcem}}} & \\textbf{{{frec}}} & \\textbf{{{traps}}} & \\textbf{{{ex}}} & \\textbf{{{tok}}} \\\\"
+                )
+            else:
+                lines.append(
+                    f"{name} & {col1} & {ninv} & {jcem} & {frec} & {traps} & {ex} & {tok} \\\\"
+                )
     lines.extend(["\\bottomrule", "\\end{tabularx}", "\\end{table*}", ""])
     return "\n".join(lines)
 
@@ -366,6 +469,9 @@ def _render_markdown_summary(
     bird: dict[str, Any] | None = None,
     full64_bare: dict[str, Any] | None = None,
     full64_full: dict[str, Any] | None = None,
+    heldout: dict[str, Any] | None = None,
+    deepwater: dict[str, Any] | None = None,
+    bird_open: dict[str, Any] | None = None,
 ) -> str:
     t1 = data["table1_join_closure"]
     t2b = data["table2b_retrieval"]
@@ -597,7 +703,50 @@ def _render_markdown_summary(
                     f"{sf64['avg_latency_s']:.1f}s ({uf_lat_ex:.1f}s) |"
                 )
             rows_64.append("")
+            if full64_full and full64_full.get("runs"):
+                b64_cases = list(full64_bare["runs"].values())[0]["cases"]
+                f64_cases = list(full64_full["runs"].values())[0]["cases"]
+                dw_ids = {f"m{i}" for i in range(30, 65)}
+                b_all_sla = _extract_sla_from_cases(b64_cases)
+                f_all_sla = _extract_sla_from_cases(f64_cases)
+                b_dw_sla = _extract_sla_from_cases(b64_cases, filter_ids=dw_ids)
+                f_dw_sla = _extract_sla_from_cases(f64_cases, filter_ids=dw_ids)
+                rows_64.extend(
+                    [
+                        "#### 5.1b 1-Shot (0-Rewrite) Accuracy, Max Rewrites, and 30s SLA Breakdown (`M1–M64` vs. Deep-Water `M30–M64`)",
+                        "",
+                        "| Slice | Configuration | TA (%) | 1-Shot TA (0-Rewrite %) | SLA-TA@30s (%) | Avg / Max Rev. | Avg / P90 Latency |",
+                        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: |",
+                        f"| `M1–M64` (All 64) | Bare Baseline | {b_all_sla['ok_pass']}/64 ({b_all_sla['ok_pct']}%) | {b_all_sla['oneshot_pass']}/64 ({b_all_sla['oneshot_pct']}%) | {b_all_sla['sla30_pass']}/64 ({b_all_sla['sla30_pct']}%) | {b_all_sla['avg_rev']:.2f} / {b_all_sla['max_rev']} | {b_all_sla['avg_lat']:.1f}s / {b_all_sla['p90_lat']:.1f}s |",
+                        f"| `M1–M64` (All 64) | **Full SteinerMart** | **{f_all_sla['ok_pass']}/64 ({f_all_sla['ok_pct']}%)** | **{f_all_sla['oneshot_pass']}/64 ({f_all_sla['oneshot_pct']}%)** | **{f_all_sla['sla30_pass']}/64 ({f_all_sla['sla30_pct']}%)** | **{f_all_sla['avg_rev']:.2f} / {f_all_sla['max_rev']}** | {f_all_sla['avg_lat']:.1f}s / {f_all_sla['p90_lat']:.1f}s |",
+                        f"| `M30–M64` (Deep-Water 35) | Bare Baseline | {b_dw_sla['ok_pass']}/35 ({b_dw_sla['ok_pct']}%) | {b_dw_sla['oneshot_pass']}/35 ({b_dw_sla['oneshot_pct']}%) | {b_dw_sla['sla30_pass']}/35 ({b_dw_sla['sla30_pct']}%) | {b_dw_sla['avg_rev']:.2f} / {b_dw_sla['max_rev']} | {b_dw_sla['avg_lat']:.1f}s / {b_dw_sla['p90_lat']:.1f}s |",
+                        f"| `M30–M64` (Deep-Water 35) | **Full SteinerMart** | **{f_dw_sla['ok_pass']}/35 ({f_dw_sla['ok_pct']}%)** | **{f_dw_sla['oneshot_pass']}/35 ({f_dw_sla['oneshot_pct']}%)** | **{f_dw_sla['sla30_pass']}/35 ({f_dw_sla['sla30_pct']}%)** | **{f_dw_sla['avg_rev']:.2f} / {f_dw_sla['max_rev']}** | {f_dw_sla['avg_lat']:.1f}s / {f_dw_sla['p90_lat']:.1f}s |",
+                        "",
+                    ]
+                )
             md.extend(rows_64)
+
+        if deepwater and deepwater.get("summaries"):
+            dw_done = [s for s in deepwater["summaries"] if int(s.get("n_cases") or 0) == 12]
+            if dw_done:
+                md.extend(
+                    [
+                        "### 5.2 De-Ceiling Lightweight Flash Ablation on 12 Deep-Water `M30–M64` Complex Cases (`e2e_deepwater_ablation.json`)",
+                        "",
+                        "| Backbone | Ablation Arm | TA (%) | 1-Shot TA (%) | SLA-TA@30s (%) | VSR (%) | Avg / Max Rev. | Gate Viol. | Avg / P90 Latency |",
+                        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                    ]
+                )
+                for s in dw_done:
+                    sla = _lookup_run_sla(deepwater, s["model"], s["arm_key"])
+                    md.append(
+                        f"| `{_display_model_name(s['model'])}` | **{_md_arm_label(s['arm_label'])}** | "
+                        f"{s['ex_pass']}/12 ({s['ex_pct']}%) | {sla['oneshot_pass']}/12 ({sla['oneshot_pct']}%) | "
+                        f"{sla['sla30_pass']}/12 ({sla['sla30_pct']}%) | {s['vsr_pct']}% | "
+                        f"{s['avg_sql_rewrites']:.2f} / {sla['max_rev']} | {s['gate_violations']}/12 | "
+                        f"{s['avg_latency_s']:.1f}s / {sla['p90_lat']:.1f}s |"
+                    )
+                md.append("")
 
     if bird and bird.get("summaries"):
         from benchmarks.bird_mart_aug.build_bird_hybrid_db import compute_query_lexical_profile
@@ -658,6 +807,56 @@ def _render_markdown_summary(
             )
         md.append("")
 
+        if bird_open and bird_open.get("summaries"):
+            md.extend(
+                [
+                    "### 6.3 Open-Seed Identifier-Free `BIRD-HybridMart-NL` (`--seed-mode open_retrieval`, `bird_hybrid_mart_open_nl.json`)",
+                    "",
+                    f"- **Identifier-Free Verification (`question_nl`)**: `{lex_p.get('nl_questions_naming_tables', 0)}/{lex_p['n_queries']}` questions name physical tables; `{lex_p.get('nl_questions_naming_columns', 0)}/{lex_p['n_queries']}` questions name physical columns; zero calls to `infer_seeds_from_question` or `extract_retrieval_query_from_question`.",
+                    "",
+                    "| Baseline / System | Seed EM (%) | Seed Recall (%) | Top-1 Col Hit (%) | Negation Inversion (↓) | Open-Seed JC-EM (%) | Fan-Out Recall (%) | Valid SQL (VSR %) | Execution Accuracy (EX %) | Trap Incidence (↓) | Avg Prompt Tokens |",
+                    "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                ]
+            )
+            for s in bird_open["summaries"]:
+                if s["code"] == "B1":
+                    op_cols = "— | — | — | — | — | — |"
+                else:
+                    op_cols = (
+                        f"{s.get('seed_exact_count', 0)}/{s['n_queries']} ({s.get('seed_exact_pct', 0.0)}%) | "
+                        f"{s.get('seed_recall_pct', 0.0)}% | "
+                        f"{s['top1_hit_count']}/{s['n_queries']} ({s['top1_hit_pct']}%) | "
+                        f"{s['neg_inversion_count']}/{s['neg_inversion_total']} ({s['neg_inversion_pct']}%) | "
+                        f"{s['jc_em_count']}/{s['n_queries']} ({s['jc_em_pct']}%) | "
+                        f"{s['fanout_recall_count']}/{s['fanout_recall_total']} ({s['fanout_recall_pct']}%) |"
+                    )
+                md.append(
+                    f"| **{_bird_label(s)}** | {op_cols} "
+                    f"{s['vsr_count']}/{s['n_queries']} ({s['vsr_pct']}%) | "
+                    f"**{s['ex_count']}/{s['n_queries']} ({s['ex_pct']}%)** | "
+                    f"{s['trap_hit_count']}/{s['n_queries']} ({s['trap_hit_pct']}%) | "
+                    f"{s['avg_prompt_tokens']} |"
+                )
+            md.append("")
+            bs_open = bird_open.get("baselines") or {}
+            for ka, kb, lbl in [
+                ("B2_unweighted_flat_bm25", "B5_steinermart_full", "Open-Seed `B2 -> B5`"),
+                ("B3_chess_dinsql_style", "B5_steinermart_full", "Open-Seed `B3 -> B5`"),
+                ("B2g_unweighted_gates", "B5_steinermart_full", "Open-Seed `B2g -> B5`"),
+            ]:
+                if ka in bs_open and kb in bs_open:
+                    qa = bs_open[ka].get("queries") or {}
+                    qb = bs_open[kb].get("queries") or {}
+                    gain = [q for q in qa if not qa[q].get("ex_match") and qb[q].get("ex_match")]
+                    loss = [q for q in qa if qa[q].get("ex_match") and not qb[q].get("ex_match")]
+                    pval = _exact_mcnemar_p(len(gain), len(loss))
+                    md.append(
+                        f"- **{lbl}**: `{sum(1 for x in qa.values() if x.get('ex_match'))}/60` $\\to$ "
+                        f"**`{sum(1 for x in qb.values() if x.get('ex_match'))}/60`**, `+{len(gain)}/-{len(loss)}`, "
+                        f"two-sided exact McNemar **`p = {pval:.4g}`**."
+                    )
+            md.append("")
+
     lat = data.get("operator_latency_profile")
     if lat:
         md.extend(
@@ -676,7 +875,209 @@ def _render_markdown_summary(
             ]
         )
 
+    if heldout and heldout.get("multi_run_summaries"):
+        completed_ms = [m for m in heldout["multi_run_summaries"] if int(m.get("n_cases") or 0) == 24]
+        if completed_ms:
+            fv = (heldout.get("provenance") or {}).get("freeze_verification") or {}
+            op = (heldout.get("provenance") or {}).get("heldout_overlap_profile") or {}
+            md.extend(
+                [
+                    "---",
+                    "",
+                    "## 8. Table 5: Frozen-Engine Blind Held-Out Enterprise Split (`H1–H24`) & Dual-Backbone 2×2 Factorial Attribution",
+                    "",
+                    f"- **Freeze Anchor**: `{fv.get('freeze_tag', 'heldout-freeze')}` (`{str(fv.get('freeze_commit_sha', ''))[:8]}`, `freeze_diff_clean={fv.get('freeze_diff_clean')}`)",
+                    f"- **Entity Non-Overlap vs. `M1–M64`**: Unseen people `{op.get('people_unseen_in_m1_m64', [])}`; unseen `atlas_l3` `{op.get('l3_unseen_in_m1_m64', [])}` (`{len(op.get('l3_unseen_in_m1_m64', []))}/{len(op.get('l3_in_heldout', []))}`); unseen `channel_l2` `{op.get('channels_unseen_in_m1_m64', [])}` (`{len(op.get('channels_unseen_in_m1_m64', []))}/{len(op.get('channels_in_heldout', []))}`); unseen homonym stores `{op.get('stores_unseen_in_m1_m64', [])}`.",
+                    "",
+                    "| Backbone | Experimental Arm | Runs | SQL-EX (% Mean ± SD) | 1-Shot SQL-EX | SLA-EX@30s | TA (% Mean ± SD) | Gate Viol. | Avg / Max Rev. | Avg / P90 Latency |",
+                    "| :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                ]
+            )
+            for ms in completed_ms:
+                m_disp = _display_model_name(ms["model"])
+                os_ex, sla_ex, max_r, p90_l = _heldout_multi_sla(heldout, ms["model"], ms["arm_key"])
+                sqlex_str = f"**{ms.get('sql_ex_mean_pct', 0.0):.1f}% ± {ms.get('sql_ex_std_pct', 0.0):.1f}%** (`{ms.get('sql_ex_runs_pass')}`)"
+                ta_str = f"{ms['ta_mean_pct']:.1f}% ± {ms['ta_std_pct']:.1f}%"
+                gv_str = _avg_gate_violations(heldout, ms["model"], ms["arm_key"])
+                md.append(
+                    f"| `{m_disp}` | {ms['arm_label']} | {ms['n_runs']} | {sqlex_str} | "
+                    f"{os_ex:.1f}% | {sla_ex:.1f}% | {ta_str} | {gv_str} | "
+                    f"{ms['avg_sql_rewrites_mean']:.2f} / {max_r} | {ms['avg_latency_s_mean']:.1f}s / {p90_l:.1f}s |"
+                )
+            md.append("")
+            paired_lines = _compute_heldout_mcnemar_lines(heldout)
+            if paired_lines:
+                md.extend(["### 8.1 Paired Exact Two-Sided McNemar Contrasts (`SQL-EX` & `TA`)", ""])
+                md.extend(paired_lines)
+                md.append("")
+
     return "\n".join(md)
+
+
+def _exact_mcnemar_p(b_only: int, c_only: int) -> float:
+    n = b_only + c_only
+    if n == 0:
+        return 1.0
+    k = min(b_only, c_only)
+    tail = sum(math.comb(n, i) for i in range(0, k + 1)) / (2**n)
+    return min(1.0, 2.0 * tail)
+
+
+def _wilson_ci_95(k: int, n: int) -> tuple[float, float]:
+    if n == 0:
+        return (0.0, 0.0)
+    z = 1.959963984540054
+    p = k / n
+    denom = 1.0 + z * z / n
+    center = (p + z * z / (2.0 * n)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n)) / denom
+    return (round(100.0 * max(0.0, center - half), 1), round(100.0 * min(1.0, center + half), 1))
+
+
+def _get_majority_cases(heldout: dict[str, Any], model: str, arm_key: str, field: str) -> dict[str, bool]:
+    runs = heldout.get("runs") or {}
+    reps = [runs[f"{model}::{arm_key}::r{i}"]["cases"] for i in (1, 2, 3) if f"{model}::{arm_key}::r{i}" in runs]
+    if len(reps) == 3 and all(len(r) == 24 for r in reps):
+        cids = sorted(reps[0].keys(), key=lambda x: int(x[1:]))
+        return {c: (sum(1 for r in reps if r[c].get(field)) >= 2) for c in cids}
+    if f"{model}::{arm_key}" in runs and len(runs[f"{model}::{arm_key}"]["cases"]) == 24:
+        rc = runs[f"{model}::{arm_key}"]["cases"]
+        return {c: bool(rc[c].get(field)) for c in rc}
+    return {}
+
+
+def _compute_heldout_mcnemar_lines(heldout: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    contrasts = [
+        ("qwen-max", "bare_baseline", "no_preprocess", "sql_ex", "Unmasked Pillars 2–4 (`Bare H0 -> Pillars 2–4 Only H1`, 3-Run Majority `SQL-EX`)"),
+        ("qwen-max", "bare_baseline", "no_preprocess", "ok", "Unmasked Pillars 2–4 (`Bare H0 -> Pillars 2–4 Only H1`, 3-Run Majority `TA`)"),
+        ("qwen-max", "pillar1_only", "full", "sql_ex", "Pillars 2–4 atop Pillar 1 (`Pillar 1 Only H2 -> Full H3`, 3-Run Majority `SQL-EX`)"),
+        ("qwen-max", "pillar1_only", "full", "ok", "Pillars 2–4 atop Pillar 1 (`Pillar 1 Only H2 -> Full H3`, 3-Run Majority `TA`)"),
+        ("qwen-max", "no_preprocess", "full", "sql_ex", "Pillar 1 Out-of-Sample Gain (`Pillars 2–4 Only H1 -> Full H3`, 3-Run Majority `SQL-EX`)"),
+        ("qwen-max", "bare_baseline", "full", "sql_ex", "Overall Four-Pillar Out-of-Sample Gain (`Bare H0 -> Full H3`, 3-Run Majority `SQL-EX`)"),
+        ("qwen-max", "bare_baseline", "full", "ok", "Overall Four-Pillar Out-of-Sample Gain (`Bare H0 -> Full H3`, 3-Run Majority `TA`)"),
+        ("deepseek-flash", "bare_baseline", "full", "sql_ex", "DeepSeek-V4.1-Flash Out-of-Sample Gain (`Bare -> Full`, `SQL-EX` = `TA`)"),
+        ("qwen-chat", "bare_baseline", "full", "ok", "qwen3.7-flash Out-of-Sample Gain (`Bare -> Full`, `TA`)"),
+    ]
+    for model, arm_a, arm_b, field, label in contrasts:
+        ca = _get_majority_cases(heldout, model, arm_a, field)
+        cb = _get_majority_cases(heldout, model, arm_b, field)
+        if not ca or not cb:
+            continue
+        cids = sorted(set(ca) & set(cb), key=lambda x: int(x[1:]))
+        gain = [c for c in cids if not ca[c] and cb[c]]
+        loss = [c for c in cids if ca[c] and not cb[c]]
+        pa = sum(1 for c in cids if ca[c])
+        pb = sum(1 for c in cids if cb[c])
+        ci_a = _wilson_ci_95(pa, len(cids))
+        ci_b = _wilson_ci_95(pb, len(cids))
+        pval = _exact_mcnemar_p(len(gain), len(loss))
+        out.append(
+            f"- **{label}**: `{pa}/{len(cids)} ({100*pa/len(cids):.1f}%, 95% CI [{ci_a[0]}%, {ci_a[1]}%])` "
+            f"$\\to$ **`{pb}/{len(cids)} ({100*pb/len(cids):.1f}%, 95% CI [{ci_b[0]}%, {ci_b[1]}%])`**, "
+            f"`+{len(gain)}/-{len(loss)}` (`+{gain}` / `-{loss}`), two-sided exact McNemar **`p = {pval:.4g}`**."
+        )
+    return out
+
+
+def _avg_gate_violations(heldout: dict[str, Any], model: str, arm_key: str) -> str:
+    sums = [
+        s
+        for s in (heldout.get("summaries") or [])
+        if s.get("model") == model and s.get("arm_key") == arm_key and int(s.get("n_cases") or 0) == 24
+    ]
+    if not sums:
+        return "0"
+    vals = [int(s.get("gate_violations") or 0) for s in sums]
+    if len(vals) == 1:
+        return f"{vals[0]}/24"
+    return f"{sum(vals)/len(vals):.1f} ({','.join(str(v) for v in vals)})"
+
+
+def _heldout_multi_sla(heldout: dict[str, Any], model: str, arm_key: str) -> tuple[float, float, int, float]:
+    runs = heldout.get("runs") or {}
+    matched = [
+        robj["cases"]
+        for rk, robj in runs.items()
+        if (rk == f"{model}::{arm_key}" or rk.startswith(f"{model}::{arm_key}::r"))
+        and len((robj.get("cases") or {})) == 24
+    ]
+    if not matched:
+        return (0.0, 0.0, 0, 0.0)
+    slas = [_extract_sla_from_cases(c, key_ok="sql_ex") for c in matched]
+    os_mean = round(sum(s["oneshot_pct"] for s in slas) / len(slas), 1)
+    sla_mean = round(sum(s["sla30_pct"] for s in slas) / len(slas), 1)
+    max_r = max(s["max_rev"] for s in slas)
+    p90_mean = round(sum(s["p90_lat"] for s in slas) / len(slas), 1)
+    return (os_mean, sla_mean, max_r, p90_mean)
+
+
+def _render_table5_heldout_latex(heldout: dict[str, Any]) -> str:
+    completed_ms = [m for m in (heldout.get("multi_run_summaries") or []) if int(m.get("n_cases") or 0) == 24]
+    arm_short = {
+        "bare_baseline": "H0: Bare Baseline (P1 Off, P2--4 Off)",
+        "no_preprocess": "H1: Pillars 2--4 Only (P1 Off, P2--4 On)",
+        "pillar1_only": "H2: Pillar 1 Only (P1 On, P2--4 Off)",
+        "full": "H3: Full SteinerMart (P1 On, P2--4 On)",
+    }
+    lines = [
+        "% Auto-generated by benchmarks/export_paper_tables.py -- DO NOT EDIT MANUALLY",
+        "\\begin{table*}[t]",
+        "\\centering",
+        "\\footnotesize",
+        "\\renewcommand{\\arraystretch}{0.94}",
+        "\\setlength{\\tabcolsep}{3.4pt}",
+        "\\caption{Out-of-Sample Evaluation on the 24-Scenario Blind Held-Out Enterprise Suite (\\texttt{H1--H24}, engine frozen at tag \\texttt{heldout-freeze}): $2{\\times}2$ Factorial Attribution across \\texttt{qwen3.7-max} (3 passes, Mean $\\pm$ SD), \\texttt{qwen3.7-flash}, and \\texttt{DeepSeek-V4.1-Flash}.}",
+        "\\label{tab:table5_heldout}",
+        "\\begin{tabularx}{\\textwidth}{l>{\\raggedright\\arraybackslash}Xcccccccc}",
+        "\\toprule",
+        "\\textbf{Backbone} & \\textbf{2$\\times$2 Factorial / System Arm} & \\textbf{Runs} & \\textbf{SQL-EX} & \\textbf{1-Shot} & \\textbf{SLA@30s} & \\textbf{TA} & \\textbf{Viol.} & \\textbf{Avg/Max Rev.} & \\textbf{Avg/P90} \\\\",
+        "\\midrule",
+    ]
+    arm_order = {"bare_baseline": 0, "no_preprocess": 1, "pillar1_only": 2, "full": 3}
+    model_order = ["qwen-max", "qwen-chat", "deepseek-flash"]
+    groups = []
+    for mn in model_order:
+        grp = sorted(
+            [m for m in completed_ms if m["model"] == mn],
+            key=lambda x: arm_order.get(x["arm_key"], 99),
+        )
+        if grp:
+            groups.append(grp)
+    rem = [m for m in completed_ms if m["model"] not in model_order]
+    if rem:
+        groups.append(rem)
+    for idx_grp, grp in enumerate(groups):
+        if idx_grp > 0:
+            lines.append("\\midrule")
+        for m in grp:
+            bname = _short_model_name(m["model"]).replace("_", "\\_")
+            alabel = arm_short.get(m["arm_key"], m["arm_label"]).replace("_", "\\_").replace("&", "\\&")
+            n_runs = int(m["n_runs"])
+            os_ex, sla_ex, max_r, p90_l = _heldout_multi_sla(heldout, m["model"], m["arm_key"])
+            if n_runs >= 2:
+                sqlex_cell = f"{m.get('sql_ex_mean_pct', 0.0):.1f}$\\pm${m.get('sql_ex_std_pct', 0.0):.1f}\\%"
+                ta_cell = f"{m['ta_mean_pct']:.1f}$\\pm${m['ta_std_pct']:.1f}\\%"
+            else:
+                k_sqlex = (m.get("sql_ex_runs_pass") or [0])[0]
+                k_ta = (m.get("ta_runs_pass") or [0])[0]
+                sqlex_cell = f"{k_sqlex}/24 ({m.get('sql_ex_mean_pct', 0.0):.1f}\\%)"
+                ta_cell = f"{k_ta}/24 ({m['ta_mean_pct']:.1f}\\%)"
+            gv_cell = _avg_gate_violations(heldout, m["model"], m["arm_key"])
+            os_cell = f"{os_ex:.1f}\\%"
+            sla_cell = f"{sla_ex:.1f}\\%"
+            rev_cell = f"{m['avg_sql_rewrites_mean']:.2f}/{max_r}"
+            lat_cell = f"{m['avg_latency_s_mean']:.1f}/{p90_l:.1f}s"
+            if m["arm_key"] == "full":
+                lines.append(
+                    f"\\texttt{{{bname}}} & \\textbf{{{alabel}}} & {n_runs} & \\textbf{{{sqlex_cell}}} & \\textbf{{{os_cell}}} & \\textbf{{{sla_cell}}} & \\textbf{{{ta_cell}}} & \\textbf{{{gv_cell}}} & \\textbf{{{rev_cell}}} & {lat_cell} \\\\"
+                )
+            else:
+                lines.append(
+                    f"\\texttt{{{bname}}} & {alabel} & {n_runs} & {sqlex_cell} & {os_cell} & {sla_cell} & {ta_cell} & {gv_cell} & {rev_cell} & {lat_cell} \\\\"
+                )
+    lines.extend(["\\bottomrule", "\\end{tabularx}", "\\end{table*}", ""])
+    return "\n".join(lines)
 
 
 def main() -> int:
@@ -706,6 +1107,21 @@ def main() -> int:
         type=Path,
         default=RESULTS_DIR / "e2e_full64_full.json",
     )
+    parser.add_argument(
+        "--heldout-json",
+        type=Path,
+        default=RESULTS_DIR / "e2e_heldout.json",
+    )
+    parser.add_argument(
+        "--deepwater-json",
+        type=Path,
+        default=RESULTS_DIR / "e2e_deepwater_ablation.json",
+    )
+    parser.add_argument(
+        "--bird-open-json",
+        type=Path,
+        default=RESULTS_DIR / "bird_hybrid_mart_open_nl.json",
+    )
     args = parser.parse_args()
 
     data = json.loads(args.in_json.read_text(encoding="utf-8"))
@@ -729,6 +1145,24 @@ def main() -> int:
         if args.full64_full_json.is_file()
         else None
     )
+    heldout = None
+    if args.heldout_json.is_file():
+        try:
+            heldout = json.loads(args.heldout_json.read_text(encoding="utf-8"))
+        except Exception:
+            heldout = None
+    deepwater = None
+    if args.deepwater_json.is_file():
+        try:
+            deepwater = json.loads(args.deepwater_json.read_text(encoding="utf-8"))
+        except Exception:
+            deepwater = None
+    bird_open = None
+    if args.bird_open_json.is_file():
+        try:
+            bird_open = json.loads(args.bird_open_json.read_text(encoding="utf-8"))
+        except Exception:
+            bird_open = None
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
     t1_tex = TABLES_DIR / "table1_join_closure.tex"
@@ -747,10 +1181,15 @@ def main() -> int:
         )
     if bird and bird.get("summaries"):
         (TABLES_DIR / "table4_bird_hybrid_mart.tex").write_text(
-            _render_table4_latex(bird), encoding="utf-8"
+            _render_table4_latex(bird, bird_open), encoding="utf-8"
+        )
+    if heldout and any(int(m.get("n_cases") or 0) == 24 for m in (heldout.get("multi_run_summaries") or [])):
+        (TABLES_DIR / "table5_heldout_factorial.tex").write_text(
+            _render_table5_heldout_latex(heldout), encoding="utf-8"
         )
     SUMMARY_MD.write_text(
-        _render_markdown_summary(data, e2e, bird, full64_bare, full64_full), encoding="utf-8"
+        _render_markdown_summary(data, e2e, bird, full64_bare, full64_full, heldout, deepwater, bird_open),
+        encoding="utf-8",
     )
 
     print(f"[OK] Exported LaTeX tables to {TABLES_DIR} and Markdown ledger to {SUMMARY_MD}")

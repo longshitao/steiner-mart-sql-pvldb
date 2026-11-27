@@ -2,26 +2,26 @@
 \begin{table*}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{Cross-Backbone Generalization across Three Model Families on Track A (12-Case Core; \textbf{TA} = Task Accuracy): Alibaba Qwen3.7 (\texttt{qwen3.7-max/plus/flash}), DeepSeek (\texttt{DeepSeek-V4.1-Flash}), and Google Gemini (\texttt{Gemini 3.8 Flash}); LiteLLM aliases: \texttt{qwen-max}, \texttt{qwen-plus}, \texttt{qwen-chat}, \texttt{deepseek-flash}, \texttt{gemini-3.8-flash} (thinking), \texttt{gemini-3.8-flash-nothink} (non-thinking).}
+\setlength{\tabcolsep}{3.6pt}
+\caption{Cross-Backbone Generalization and Interactive SLA ($\le 30\text{s}$ Patience Cliff) across Three Model Families on Track A (12-Case Core): Alibaba Qwen3.7, DeepSeek-V4.1-Flash, and Google Gemini 3.8 Flash (default thinking vs.\ non-thinking).}
 \label{tab:table3b_cross_backbone}
-\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}Xccccc}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}Xccccccc}
 \toprule
-\textbf{Backbone} & \textbf{Configuration} & \textbf{TA} & \textbf{VSR} & \textbf{Avg Rev.} & \textbf{Viol.} & \textbf{Latency} \\
+\textbf{Backbone} & \textbf{Configuration} & \textbf{TA} & \textbf{1-Shot} & \textbf{SLA@30s} & \textbf{VSR} & \textbf{Avg/Max Rev.} & \textbf{Viol.} & \textbf{Avg/P90} \\
 \midrule
-\textbf{qwen3.7-max} & \textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{12/12 (100.0\%)} & \textbf{0.08} & \textbf{0/12} & \textbf{19.6s} \\
-qwen3.7-max & w/o Cascaded Preprocess (Static Skills Only) & 5/12 (41.7\%) & 12/12 (100.0\%) & 0.25 & 0/12 & 17.9s \\
-qwen3.7-max & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 6/12 (50.0\%) & 12/12 (100.0\%) & 0.25 & 0/12 & 14.3s \\
-qwen3.7-plus & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 7/12 (58.3\%) & 12/12 (100.0\%) & 0.08 & 0/12 & 43.9s \\
-\textbf{qwen3.7-plus} & \textbf{Full SteinerMart} & \textbf{12/12 (100.0\%)} & \textbf{12/12 (100.0\%)} & \textbf{0.00} & \textbf{0/12} & \textbf{31.8s} \\
-qwen3.7-flash & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 4/12 (33.3\%) & 12/12 (100.0\%) & 0.92 & 0/12 & 13.3s \\
-\textbf{qwen3.7-flash} & \textbf{Full SteinerMart} & \textbf{10/12 (83.3\%)} & \textbf{11/12 (91.7\%)} & \textbf{0.42} & \textbf{0/12} & \textbf{11.8s} \\
-deepseek-v4.1-flash & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 6/12 (50.0\%) & 12/12 (100.0\%) & 0.58 & 0/12 & 9.4s \\
-\textbf{deepseek-v4.1-flash} & \textbf{Full SteinerMart} & \textbf{12/12 (100.0\%)} & \textbf{12/12 (100.0\%)} & \textbf{0.25} & \textbf{0/12} & \textbf{8.2s} \\
-gemini-3.8-flash & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 9/12 (75.0\%) & 12/12 (100.0\%) & 1.58 & 0/12 & 53.1s \\
-\textbf{gemini-3.8-flash} & \textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{12/12 (100.0\%)} & \textbf{0.17} & \textbf{0/12} & \textbf{30.9s} \\
-gemini-3.8-flash-nothink & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 8/12 (66.7\%) & 12/12 (100.0\%) & 0.83 & 0/12 & 28.8s \\
-\textbf{gemini-3.8-flash-nothink} & \textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{12/12 (100.0\%)} & \textbf{0.17} & \textbf{0/12} & \textbf{26.7s} \\
+\textbf{qwen3.7-max} & \textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{83.3\%} & \textbf{83.3\%} & \textbf{100.0\%} & \textbf{0.08 / 1} & \textbf{0/12} & \textbf{19.6 / 27.2s} \\
+qwen3.7-max & w/o Cascaded Preprocess (Static Skills Only) & 5/12 (41.7\%) & 33.3\% & 41.7\% & 100.0\% & 0.25 / 1 & 0/12 & 17.9 / 25.5s \\
+qwen3.7-max & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 6/12 (50.0\%) & 41.7\% & 50.0\% & 100.0\% & 0.25 / 1 & 0/12 & 14.3 / 18.1s \\
+qwen3.7-plus & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 7/12 (58.3\%) & 58.3\% & 16.7\% & 100.0\% & 0.08 / 1 & 0/12 & 43.9 / 107.3s \\
+\textbf{qwen3.7-plus} & \textbf{Full SteinerMart} & \textbf{12/12 (100.0\%)} & \textbf{100.0\%} & \textbf{58.3\%} & \textbf{100.0\%} & \textbf{0.00 / 0} & \textbf{0/12} & \textbf{31.8 / 59.0s} \\
+qwen3.7-flash & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 4/12 (33.3\%) & 16.7\% & 33.3\% & 100.0\% & 0.92 / 3 & 0/12 & 13.3 / 16.8s \\
+\textbf{qwen3.7-flash} & \textbf{Full SteinerMart} & \textbf{10/12 (83.3\%)} & \textbf{58.3\%} & \textbf{75.0\%} & \textbf{91.7\%} & \textbf{0.42 / 2} & \textbf{0/12} & \textbf{11.8 / 22.2s} \\
+deepseek-v4.1-flash & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 6/12 (50.0\%) & 16.7\% & 50.0\% & 100.0\% & 0.58 / 2 & 0/12 & 9.4 / 12.2s \\
+\textbf{deepseek-v4.1-flash} & \textbf{Full SteinerMart} & \textbf{12/12 (100.0\%)} & \textbf{75.0\%} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{0.25 / 1} & \textbf{0/12} & \textbf{8.2 / 9.3s} \\
+gemini-3.8-flash & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 9/12 (75.0\%) & 50.0\% & 16.7\% & 100.0\% & 1.58 / 8 & 0/12 & 53.1 / 99.4s \\
+\textbf{gemini-3.8-flash} & \textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{83.3\%} & \textbf{41.7\%} & \textbf{100.0\%} & \textbf{0.17 / 1} & \textbf{0/12} & \textbf{30.9 / 41.7s} \\
+gemini-3.8-flash-nothink & Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates) & 8/12 (66.7\%) & 50.0\% & 41.7\% & 100.0\% & 0.83 / 6 & 0/12 & 28.8 / 42.3s \\
+\textbf{gemini-3.8-flash-nothink} & \textbf{Full SteinerMart} & \textbf{11/12 (91.7\%)} & \textbf{75.0\%} & \textbf{66.7\%} & \textbf{100.0\%} & \textbf{0.17 / 1} & \textbf{0/12} & \textbf{26.7 / 47.3s} \\
 \bottomrule
 \end{tabularx}
 \end{table*}

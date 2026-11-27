@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-11-27T07:28:27.544180+00:00",
+  "generated_at_utc": "2026-11-27T11:19:27.611617+00:00",
   "command": "benchmarks/run_operator_ablations.py",
-  "elapsed_seconds": 63.81,
+  "elapsed_seconds": 59.95,
   "table1_join_closure": {
     "pairwise_noodle_465": {
       "n_tables": 31,
@@ -1449,12 +1449,12 @@
     "schema_nodes": 31,
     "schema_relationships": 29,
     "schema_directed_edges": 58,
-    "pillar1_preprocess_ms": 52.29,
-    "pillar2_hybrid_search_ms": 92.47,
-    "pillar3_closure_in_memory_ms": 2.9,
-    "pillar3_closure_with_s7_load_ms": 36.25,
-    "pillar4_pre_gates_ms": 0.021,
-    "total_warm_pipeline_ms": 147.68,
-    "total_cold_pipeline_ms": 181.03
+    "pillar1_preprocess_ms": 54.4,
+    "pillar2_hybrid_search_ms": 96.68,
+    "pillar3_closure_in_memory_ms": 2.91,
+    "pillar3_closure_with_s7_load_ms": 36.72,
+    "pillar4_pre_gates_ms": 0.015,
+    "total_warm_pipeline_ms": 154.0,
+    "total_cold_pipeline_ms": 187.81
   }
 }

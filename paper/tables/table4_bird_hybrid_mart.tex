@@ -2,20 +2,31 @@
 \begin{table*}[t]
 \centering
 \footnotesize
+\renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{3.5pt}
-\caption{Track B Synthetic Hybrid Warehouse Benchmark Evaluation on \texttt{BIRD-HybridMart} (60 Queries across Retail, Financial, and Formula-1 Domains with Injected Materialized Marts and Defensive Negative Comments; Backbone: \texttt{qwen3.7-max}; B2 adapts unweighted pathfinding linking~\cite{safdarian2026schemagraphsql} and B3 adds a 2-round execution-error self-correction loop~\cite{pourreza2023dinsql,talaei2024chess,chen2024selfdebug}).}
+\caption{Track B Synthetic Hybrid Warehouse Evaluation on \texttt{BIRD-HybridMart} (60 Queries across Retail, Financial, and Formula-1 Domains; Backbone: \texttt{qwen3.7-max}): Panel~A isolates post-seed closure and pre-execution gating; Panel~B evaluates identifier-free \texttt{BIRD-HybridMart-NL} ($0/60$ table/column names) with open-domain schema-linked seeds~\cite{safdarian2026schemagraphsql,pourreza2023dinsql,talaei2024chess,chen2024selfdebug}.}
 \label{tab:table4_bird_hybrid_mart}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xccccccc}
 \toprule
-\textbf{Baseline / System} & \textbf{Top-1} & \textbf{Neg. Inv. ($\downarrow$)} & \textbf{JC-EM} & \textbf{Fan-Out} & \textbf{VSR} & \textbf{EX} & \textbf{Avg Tok.} \\
+\textbf{Baseline / System} & \textbf{Top-1 / SeedR} & \textbf{Neg. Inv. ($\downarrow$)} & \textbf{JC-EM} & \textbf{Fan-Out} & \textbf{Traps ($\downarrow$)} & \textbf{EX} & \textbf{Avg Tok.} \\
 \midrule
-B1: Full-DDL Prompting (No Graph, No Gates) & --- & --- & --- & --- & 100.0\% & 49/60 (81.7\%) & 1494 \\
-B2: Unweighted Graph + Flat Raw BM25 & 81.7\% & 11/12 (91.7\%) & 20.0\% & 0.0\% & 100.0\% & 48/60 (80.0\%) & 500 \\
-B3: B2 + Exec-Error Self-Correction (2 Rounds) & 81.7\% & 11/12 (91.7\%) & 20.0\% & 0.0\% & 100.0\% & 48/60 (80.0\%) & 500 \\
-B2g: B2 + Pre-Exec Gates (2-Round Retry) & 81.7\% & 11/12 (91.7\%) & 20.0\% & 0.0\% & 100.0\% & 41/60 (68.3\%) & 500 \\
-B4: Directed Closure (No Role-Wt/Gates) + Flat Raw BM25 & 81.7\% & 11/12 (91.7\%) & 86.7\% & 100.0\% & 100.0\% & 48/60 (80.0\%) & 461 \\
-B4g: B4 + Pre-Exec Gates (2-Round Retry) & 81.7\% & 11/12 (91.7\%) & 86.7\% & 100.0\% & 100.0\% & 53/60 (88.3\%) & 460 \\
-\textbf{B5: SteinerMart (Full + Pre-Execution Gates)} & \textbf{100.0\%} & \textbf{0/12 (0.0\%)} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{59/60 (98.3\%)} & \textbf{452} \\
+\multicolumn{8}{l}{\textit{Panel A: Controlled Post-Seed Isolation (60/60 Rule-Extracted Gold Seeds)}} \\
+B1: Full-DDL Prompting (No Graph, No Gates) & --- & --- & --- & --- & 6/60 & 49/60 (81.7\%) & 1494 \\
+B2: Unweighted Graph + Flat Raw BM25 & 81.7\% / 100\% & 11/12 (91.7\%) & 20.0\% & 0.0\% & 5/60 & 48/60 (80.0\%) & 500 \\
+B3: B2 + Exec-Error Self-Correction (2 Rounds) & 81.7\% / 100\% & 11/12 (91.7\%) & 20.0\% & 0.0\% & 6/60 & 48/60 (80.0\%) & 500 \\
+B2g: B2 + Pre-Exec Gates (2-Round Retry) & 81.7\% / 100\% & 11/12 (91.7\%) & 20.0\% & 0.0\% & 13/60 & 41/60 (68.3\%) & 500 \\
+B4: Directed Closure (No Role-Wt/Gates) + Flat Raw BM25 & 81.7\% / 100\% & 11/12 (91.7\%) & 86.7\% & 100.0\% & 2/60 & 48/60 (80.0\%) & 461 \\
+B4g: B4 + Pre-Exec Gates (2-Round Retry) & 81.7\% / 100\% & 11/12 (91.7\%) & 86.7\% & 100.0\% & 0/60 & 53/60 (88.3\%) & 460 \\
+\textbf{B5: SteinerMart (Full + Pre-Execution Gates)} & \textbf{100.0\% / 100\%} & \textbf{0/12 (0.0\%)} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{0/60} & \textbf{59/60 (98.3\%)} & \textbf{452} \\
+\midrule
+\multicolumn{8}{l}{\textit{Panel B: Identifier-Free \texttt{BIRD-HybridMart-NL} ($0/60$ Table/Column Names, Open-Domain Retrieval + LLM Seed Linking)}} \\
+B1: Full-DDL Prompting (No Graph, No Gates) & --- & --- & --- & --- & 5/60 & 50/60 (83.3\%) & 1497 \\
+B2: Unweighted Graph + Flat Raw BM25 & 55.0\% / 88.9\% & 7/12 (58.3\%) & 18.3\% & 0.0\% & 9/60 & 43/60 (71.7\%) & 446 \\
+B3: B2 + Exec-Error Self-Correction (2 Rounds) & 55.0\% / 88.9\% & 7/12 (58.3\%) & 18.3\% & 0.0\% & 9/60 & 42/60 (70.0\%) & 446 \\
+B2g: B2 + Pre-Exec Gates (2-Round Retry) & 55.0\% / 88.9\% & 7/12 (58.3\%) & 18.3\% & 0.0\% & 10/60 & 42/60 (70.0\%) & 446 \\
+B4: Directed Closure (No Role-Wt/Gates) + Flat Raw BM25 & 55.0\% / 88.9\% & 7/12 (58.3\%) & 63.3\% & 100.0\% & 2/60 & 49/60 (81.7\%) & 436 \\
+B4g: B4 + Pre-Exec Gates (2-Round Retry) & 55.0\% / 88.9\% & 7/12 (58.3\%) & 63.3\% & 100.0\% & 1/60 & 51/60 (85.0\%) & 436 \\
+\textbf{B5: SteinerMart (Full + Pre-Execution Gates)} & \textbf{58.3\% / 86.7\%} & \textbf{0/12 (0.0\%)} & \textbf{68.3\%} & \textbf{100.0\%} & \textbf{0/60} & \textbf{52/60 (86.7\%)} & \textbf{427} \\
 \bottomrule
 \end{tabularx}
 \end{table*}

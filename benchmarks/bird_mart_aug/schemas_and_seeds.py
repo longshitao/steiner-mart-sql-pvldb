@@ -2150,6 +2150,73 @@ def build_60_benchmark_queries() -> list[dict[str, Any]]:
         "BIRD-HM-E11": "What is the average 赛道单圈长度 (rounded to 2 decimal places) across all circuits in f1_circuit_track?",
         "BIRD-HM-E12": "For driver 'D01' (race_driver_id = 'D01'), what is the total 锦标赛积分 in f1_race_result?",
     }
+    group_nl_questions = {
+        # Group A: Dual-Role Attribution (12)
+        "BIRD-HM-A01": "Across retail stores, what is the total order transaction amount directly written by sales representative 'Alice Chen' as the order writer?",
+        "BIRD-HM-A02": "What is the total order transaction amount across all retail stores owned and managed by territory owner 'Alice Chen', regardless of who wrote each order?",
+        "BIRD-HM-A03": "How many distinct orders were directly written by sales representative 'Bob Wang' across retail stores?",
+        "BIRD-HM-A04": "What is the total ordered unit volume sold by retail stores belonging to territory owner 'Bob Wang'?",
+        "BIRD-HM-A05": "Across borrower client accounts, what is the total disbursed loan contract amount directly issued by bank officer 'David Miller' as the issuing officer?",
+        "BIRD-HM-A06": "What is the total disbursed loan contract amount across client accounts managed by relationship manager 'David Miller'?",
+        "BIRD-HM-A07": "Across borrower client accounts, what is the total disbursed loan contract amount directly originated and issued by bank officer 'Elena Ross'?",
+        "BIRD-HM-A08": "What is the total disbursed loan contract amount borrowed by client accounts assigned to relationship manager 'Elena Ross'?",
+        "BIRD-HM-A09": "Across racing constructor teams, what is the total official race score earned by driver 'Max Vance' as the actual race entry driver?",
+        "BIRD-HM-A10": "What is the total official race score earned by constructor teams where driver 'Max Vance' is the contracted lead driver?",
+        "BIRD-HM-A11": "Across racing constructor teams, what is the total official race score earned by driver 'Liam Norris' as the actual race entry driver?",
+        "BIRD-HM-A12": "What is the total official race score earned by constructor teams whose contracted lead driver is 'Liam Norris'?",
+        # Group B: Wormhole Immunity & Multi-Path Disambiguation (12)
+        "BIRD-HM-B01": "How many distinct retail stores have placed orders for catalog product 'Classic Beef Noodle' ('P01')?",
+        "BIRD-HM-B02": "What is the total order transaction amount for catalog product 'Classic Beef Noodle' ('P01') across all purchasing retail stores?",
+        "BIRD-HM-B03": "What is the total ordered unit volume for 'InstantNoodle' catalog items purchased by 'Convenience' retail stores?",
+        "BIRD-HM-B04": "What is the total wholesale purchase cost (ordered units multiplied by confirmed carton cost) across all retail store orders for catalog item 'P01'?",
+        "BIRD-HM-B05": "How many distinct client accounts have taken out loan product 'SME Working Loan' ('L01')?",
+        "BIRD-HM-B06": "What is the total disbursed loan contract amount borrowed under loan product 'L01' across all client accounts?",
+        "BIRD-HM-B07": "What is the total yearly contractual interest (disbursed loan contract amount multiplied by contractual annual percentage rate) for loan product 'L01' across all client accounts?",
+        "BIRD-HM-B08": "What is the total disbursed loan contract amount of 'R1' rating loan products taken by 'VIP' client accounts?",
+        "BIRD-HM-B09": "How many distinct constructor teams competed and scored in Grand Prix races at track 'Monza Autodromo' ('K01')?",
+        "BIRD-HM-B10": "What is the total official race score earned across all constructor teams in Grand Prix races at track 'K01'?",
+        "BIRD-HM-B11": "What is the average best race lap duration in seconds (rounded to 2 decimal places) across constructor teams that competed in Grand Prix races at track 'K01'?",
+        "BIRD-HM-B12": "What is the total official race score earned across all constructor teams at Grand Prix tracks located in 'Italy'?",
+        # Group C: Cross-Grain Mart & Two-Arm Chasm (12)
+        "BIRD-HM-C01": "For sales rep 'E01', report their overall window sales total from the rep window summary alongside the sum of per-category window sales from the rep-by-category summary.",
+        "BIRD-HM-C02": "For retail store 'S01', report its total order transaction amount and its total store check-in visit count.",
+        "BIRD-HM-C03": "Across sales reps who have per-category summary records, what is the sum of their overall window quota targets from the rep window summary?",
+        "BIRD-HM-C04": "Across retail stores that have both sales orders and store check-in visits, compute the total order transaction amount and the total check-in visit duration in minutes.",
+        "BIRD-HM-C05": "For bank officer 'B01', report their overall window disbursed loan total from the staff loan summary alongside the sum of per-rating disbursed amounts from the staff-by-risk-grade summary.",
+        "BIRD-HM-C06": "For client account 'A01', compute its total disbursed loan contract amount and its total card dispute claim amount.",
+        "BIRD-HM-C07": "Across bank officers who appear in the staff-by-risk-grade summary, what is the sum of their managed client counts from the staff loan summary?",
+        "BIRD-HM-C08": "Across client accounts that have both loan contracts and card dispute events, compute the total disbursed loan contract amount and the total count of card dispute events.",
+        "BIRD-HM-C09": "For driver 'D01', compare their overall season score total from the driver season summary with the sum of per-circuit scores from the driver-by-circuit summary.",
+        "BIRD-HM-C10": "For constructor team 'T01', compute its total official race score and its total pit lane incident time loss in seconds.",
+        "BIRD-HM-C11": "Across drivers who appear in the driver-by-circuit summary, what is the sum of their season podium finishes from the driver season summary?",
+        "BIRD-HM-C12": "Across constructor teams that have both Grand Prix race results and pit lane incidents, compute the total official race score and the total count of pit lane incidents.",
+        # Group D: Zero-Record Preservation & Left-Join Driving (12)
+        "BIRD-HM-D01": "Across all registered retail stores, report the total store count and the average store check-in visit count per registered store (rounded to 2 decimal places).",
+        "BIRD-HM-D02": "How many registered retail stores have zero store check-in visit records?",
+        "BIRD-HM-D03": "For territory owner 'E03', report the total count of registered retail stores assigned to them and the total count of check-in visits to those stores.",
+        "BIRD-HM-D04": "Compute the average check-in visit duration in minutes per registered retail store across all registered stores (rounded to 2 decimal places).",
+        "BIRD-HM-D05": "Across all registered client accounts, report the total account count and the average card dispute event count per registered account (rounded to 2 decimal places).",
+        "BIRD-HM-D06": "How many registered client accounts have zero card dispute events?",
+        "BIRD-HM-D07": "For relationship manager 'B03', report the total count of managed client accounts and the total count of card dispute events across those accounts.",
+        "BIRD-HM-D08": "Compute the average card dispute claim amount per registered client account across all registered client accounts (rounded to 2 decimal places).",
+        "BIRD-HM-D09": "Across all registered constructor teams, report the total team count and the average pit lane incident count per registered team (rounded to 2 decimal places).",
+        "BIRD-HM-D10": "How many registered constructor teams had zero pit lane incidents?",
+        "BIRD-HM-D11": "For contracted lead driver 'D03', report the total count of constructor teams they lead and the total count of pit lane incidents across those teams.",
+        "BIRD-HM-D12": "Compute the average pit lane incident time loss in seconds per registered constructor team across all registered constructor teams (rounded to 2 decimal places).",
+        # Group E: Negative-Instruction Retrieval Trap (12)
+        "BIRD-HM-E01": "What is the total 销售额 (sales revenue) across all retail orders?",
+        "BIRD-HM-E02": "What is the average 批发单价 (wholesale cost, rounded to 2 decimal places) across all catalog products?",
+        "BIRD-HM-E03": "How many distinct 门店归属业代 (store owner reps) are assigned across retail stores?",
+        "BIRD-HM-E04": "What is the sum of 业代全窗销额 (rep window sales) across all sales representatives?",
+        "BIRD-HM-E05": "What is the total 贷款本金 (loan principal) across all issued loan contracts?",
+        "BIRD-HM-E06": "What is the average 年化贷款利率 (loan interest rate, rounded to 4 decimal places) across all loan products?",
+        "BIRD-HM-E07": "What is the maximum 贷款本金 (loan principal) among all issued loan contracts?",
+        "BIRD-HM-E08": "For client account 'A01', what is its total 贷款本金 (loan principal) across issued loan contracts?",
+        "BIRD-HM-E09": "What is the total 锦标赛积分 (race points) across all Grand Prix race entries?",
+        "BIRD-HM-E10": "What is the average 最快圈速 (fastest lap time, rounded to 2 decimal places) across all Grand Prix race entries?",
+        "BIRD-HM-E11": "What is the average 赛道单圈长度 (track length, rounded to 2 decimal places) across all Grand Prix circuits?",
+        "BIRD-HM-E12": "For entry driver 'D01', what is the total 锦标赛积分 (race points) earned in Grand Prix races they drove?",
+    }
     import re as _re
 
     for q in queries:
@@ -2166,6 +2233,7 @@ def build_60_benchmark_queries() -> list[dict[str, Any]]:
                 flags=_re.IGNORECASE,
             )
             q["question"] = cleaned
+        q["question_nl"] = group_nl_questions[q["id"]]
 
     return queries
 

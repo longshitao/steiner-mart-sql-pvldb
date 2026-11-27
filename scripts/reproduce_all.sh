@@ -62,10 +62,11 @@ echo "[1/6] Harness & DuckDB Tooling Self-Check..."
 "${PYTHON_BIN}" -m tests.orm_mart.harness.run_mart_agent --self-check
 
 echo ""
-echo "[2/6] Running Core Unit Tests & Formal Theorems 1-2 / Propositions 1-2 Verification (pytest)..."
+echo "[2/6] Running Core Unit Tests & Propositions 1-4 Property Verification (pytest)..."
 "${PYTHON_BIN}" -m pytest \
   tests/test_steinermart_theorems.py \
   tests/test_bird_hybrid_mart.py \
+  tests/test_heldout_suite.py \
   tests/test_ablation_config.py \
   tests/orm_mart/test_mart_harness.py \
   tests/orm_mart/test_sql_outer_from.py \
@@ -107,7 +108,10 @@ else
     benchmarks/results/e2e_ablation_matrix.json \
     benchmarks/results/e2e_full64_bare.json \
     benchmarks/results/e2e_full64_full.json \
-    benchmarks/results/bird_hybrid_mart_eval.json; do
+    benchmarks/results/e2e_heldout.json \
+    benchmarks/results/e2e_deepwater_ablation.json \
+    benchmarks/results/bird_hybrid_mart_eval.json \
+    benchmarks/results/bird_hybrid_mart_open_nl.json; do
     if [[ ! -f "${f}" ]]; then
       echo "[ERROR] Missing recorded result file: ${f}" >&2
       exit 1

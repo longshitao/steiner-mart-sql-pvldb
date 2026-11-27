@@ -35,8 +35,86 @@ from app.services.orm_schema.ablation_config import ablation_scope, parse_ablati
 from tests.orm_code_graph.harness.env_bootstrap import load_agent_env
 from tests.orm_mart.harness.run_mart_agent import apply_mart_agent_model, run_scenario
 from tests.orm_mart.harness.scenarios_mp import MP_DB, cases_by_id as mp_cases_by_id
+from tests.orm_mart.harness.scenarios_mp_heldout import (
+    HELDOUT_24_IDS,
+    compute_heldout_overlap_profile,
+    evaluate_heldout_sql_ex,
+    heldout_cases_by_id,
+)
 
 RESULTS_PATH = ROOT / "benchmarks" / "results" / "e2e_ablation_matrix.json"
+HELDOUT_RESULTS_PATH = ROOT / "benchmarks" / "results" / "e2e_heldout.json"
+DEEPWATER_RESULTS_PATH = ROOT / "benchmarks" / "results" / "e2e_deepwater_ablation.json"
+FROZEN_TAG = "heldout-freeze"
+FROZEN_COMMIT_SHA = "71f0059016fc2d4590749b77419b24278b62b368"
+FROZEN_TREE_SHA256 = "525130cbef3321f7e553fdc0be7a921cbd5445b36377e576158599e6b4109a18"
+FROZEN_PATHS: tuple[str, ...] = (
+    "app",
+    "tests/orm_code_graph/runtime/nld_system_prompt.py",
+    "tests/orm_mart/harness/maf_tools.py",
+    "tests/orm_mart/harness/run_mart_agent.py",
+    "tests/orm_mart/mart_slice_mp.duckdb",
+)
+
+
+def _compute_frozen_tree_sha256() -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    files: list[Path] = []
+    for rel in FROZEN_PATHS:
+        p = ROOT / rel
+        if p.is_file():
+            files.append(p)
+        elif p.is_dir():
+            for sub in sorted(p.rglob("*")):
+                if (
+                    sub.is_file()
+                    and "__pycache__" not in sub.parts
+                    and not sub.name.endswith((".pyc", ".pyo"))
+                ):
+                    files.append(sub)
+    for fp in sorted(files, key=lambda x: x.relative_to(ROOT).as_posix()):
+        r = fp.relative_to(ROOT).as_posix()
+        fh = hashlib.sha256(fp.read_bytes()).hexdigest()
+        h.update(f"{r}:{fh}\n".encode("utf-8"))
+    return h.hexdigest()
+
+
+def verify_heldout_freeze() -> dict[str, Any]:
+    """Verify zero-byte diff on frozen engine paths via SHA-256 manifest + git tag when present."""
+    import shutil
+    import subprocess
+
+    actual_tree_sha = _compute_frozen_tree_sha256()
+    if actual_tree_sha != FROZEN_TREE_SHA256:
+        raise RuntimeError(
+            f"FROZEN ENGINE SHA-256 VIOLATION: expected {FROZEN_TREE_SHA256}, got {actual_tree_sha}"
+        )
+
+    freeze_sha = FROZEN_COMMIT_SHA
+    if shutil.which("git") and (ROOT / ".git").exists():
+        tag_check = subprocess.run(
+            ["git", "rev-parse", "--verify", FROZEN_TAG],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if tag_check.returncode == 0:
+            freeze_sha = tag_check.stdout.strip()
+            cmd = ["git", "diff", "--exit-code", FROZEN_TAG, "--", *FROZEN_PATHS]
+            proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"FROZEN ENGINE VIOLATION against tag {FROZEN_TAG} ({freeze_sha}):\n{proc.stdout}\n{proc.stderr}"
+                )
+    return {
+        "freeze_tag": FROZEN_TAG,
+        "freeze_commit_sha": freeze_sha,
+        "freeze_tree_sha256": actual_tree_sha,
+        "frozen_paths": list(FROZEN_PATHS),
+        "freeze_diff_clean": True,
+    }
 
 # 12 High-discriminative diagnostic scenarios covering all 4 pillars & trap types
 CORE_DIAGNOSTIC_CASES: tuple[str, ...] = (
@@ -55,6 +133,22 @@ CORE_DIAGNOSTIC_CASES: tuple[str, ...] = (
 )
 
 FULL_64_CASES: tuple[str, ...] = tuple(f"m{i}" for i in range(1, 65))
+
+# 12 High-complexity deep-water scenarios from M30-M64 testing multi-hop, homonym, substring, and stalling traps
+DEEP_WATER_12_CASES: tuple[str, ...] = (
+    "m30",  # Top-5 L4 series shelf/velocity excluding unmatched-atlas bucket
+    "m34",  # Homonym store disambiguation + FULL OUTER JOIN gap vs Top-5 L4
+    "m35",  # 45-day stalled series boundary & multi-turn rewrite trap
+    "m36",  # Bracketed channel-substring masking + peer-channel UNION ALL
+    "m37",  # Display/supermarket adhesion disclosure & SQL contract
+    "m38",  # High-repeat high-potential small stores multi-table join (6 rewrites on Bare)
+    "m40",  # Zero-pile two-pillar stores on primary route (LEFT JOIN closure)
+    "m41",  # Rep narrow-order store checklist & SKU depth
+    "m50",  # Unvisited dormant store route distribution & checklist
+    "m54",  # Rep all-route vs primary-route dormant drilldown
+    "m56",  # Rep lost-candidate store gap-days & sales
+    "m62",  # Branch-wide lost-store breakdown & channel ranking
+)
 
 ABLATION_ARMS: dict[str, dict[str, str]] = {
     "full": {
@@ -92,6 +186,10 @@ ABLATION_ARMS: dict[str, dict[str, str]] = {
     "no_preprocess_no_graph_weights": {
         "label": "w/o Preprocess & Directed Graph Weights (Unweighted Graph)",
         "flags": "no_preprocess,no_dir_weights,no_role_tag",
+    },
+    "pillar1_only": {
+        "label": "Pillar 1 Only (Cascaded Grounding w/o Directed Closure, Dual-View BM25F, or Gates)",
+        "flags": "no_dir_weights,no_role_tag,no_neg_strip,flat_bm25,no_pre_gates",
     },
     "bare_baseline": {
         "label": "Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)",
@@ -150,7 +248,7 @@ def _extract_case_metrics(res: dict[str, Any], spec: dict[str, Any]) -> dict[str
         for p in problems
     )
 
-    return {
+    out = {
         "case_id": str(spec["id"]),
         "label": str(spec.get("label") or ""),
         "ok": bool(res.get("ok")),
@@ -164,10 +262,21 @@ def _extract_case_metrics(res: dict[str, Any], spec: dict[str, Any]) -> dict[str
         "problems": problems,
         "last_sql": str(res.get("last_sql") or ""),
     }
+    if "stratum" in spec:
+        sql_ex_ok, sql_ex_reason = evaluate_heldout_sql_ex(spec, res, MP_DB)
+        out["stratum"] = str(spec["stratum"])
+        out["sql_ex"] = bool(sql_ex_ok)
+        out["sql_ex_reason"] = str(sql_ex_reason)
+    return out
 
 
 def _aggregate_arm_metrics(
-    model: str, arm_key: str, arm_meta: dict[str, str], case_records: list[dict[str, Any]]
+    model: str,
+    arm_key: str,
+    arm_meta: dict[str, str],
+    case_records: list[dict[str, Any]],
+    *,
+    rep_idx: int | None = None,
 ) -> dict[str, Any]:
     n = len(case_records)
     if n == 0:
@@ -175,9 +284,14 @@ def _aggregate_arm_metrics(
     n_ok = sum(1 for r in case_records if r["ok"])
     n_vsr = sum(1 for r in case_records if r["valid_sql"])
     n_gate_viol = sum(1 for r in case_records if r["gate_violation"])
+    n_oneshot_ta = sum(1 for r in case_records if r["ok"] and int(r["sql_rewrites"]) == 0)
+    n_sla30_ta = sum(1 for r in case_records if r["ok"] and float(r["question_s"]) <= 30.0)
+    max_rewrites = max((int(r["sql_rewrites"]) for r in case_records), default=0)
+    lats_sorted = sorted(float(r["question_s"]) for r in case_records)
+    p90_lat = lats_sorted[min(n - 1, int(0.9 * n))]
     avg_rewrites = sum(r["sql_rewrites"] for r in case_records) / n
     avg_latency = sum(r["question_s"] for r in case_records) / n
-    return {
+    agg = {
         "model": model,
         "arm_key": arm_key,
         "arm_label": arm_meta["label"],
@@ -185,13 +299,36 @@ def _aggregate_arm_metrics(
         "n_cases": n,
         "ex_pass": n_ok,
         "ex_pct": round(100.0 * n_ok / n, 1),
+        "oneshot_pass": n_oneshot_ta,
+        "oneshot_pct": round(100.0 * n_oneshot_ta / n, 1),
+        "sla30_pass": n_sla30_ta,
+        "sla30_pct": round(100.0 * n_sla30_ta / n, 1),
         "vsr_pass": n_vsr,
         "vsr_pct": round(100.0 * n_vsr / n, 1),
         "avg_sql_rewrites": round(avg_rewrites, 2),
+        "max_sql_rewrites": int(max_rewrites),
         "gate_violations": n_gate_viol,
         "gate_violation_pct": round(100.0 * n_gate_viol / n, 1),
         "avg_latency_s": round(avg_latency, 2),
+        "p90_latency_s": round(p90_lat, 2),
     }
+    if rep_idx is not None:
+        agg["rep_idx"] = int(rep_idx)
+    if any("sql_ex" in r for r in case_records):
+        n_sqlex = sum(1 for r in case_records if r.get("sql_ex"))
+        n_oneshot_sqlex = sum(
+            1 for r in case_records if r.get("sql_ex") and int(r["sql_rewrites"]) == 0
+        )
+        n_sla30_sqlex = sum(
+            1 for r in case_records if r.get("sql_ex") and float(r["question_s"]) <= 30.0
+        )
+        agg["sql_ex_pass"] = n_sqlex
+        agg["sql_ex_pct"] = round(100.0 * n_sqlex / n, 1)
+        agg["oneshot_sql_ex_pass"] = n_oneshot_sqlex
+        agg["oneshot_sql_ex_pct"] = round(100.0 * n_oneshot_sqlex / n, 1)
+        agg["sla30_sql_ex_pass"] = n_sla30_sqlex
+        agg["sla30_sql_ex_pct"] = round(100.0 * n_sla30_sqlex / n, 1)
+    return agg
 
 
 def _load_existing(path: Path) -> dict[str, Any]:
@@ -216,22 +353,61 @@ def _save_state(
 
     path.parent.mkdir(parents=True, exist_ok=True)
     # Recompute summaries from state["runs"]
+    import statistics
+
     summaries: list[dict[str, Any]] = []
+    grouped_multi: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for run_key, run_obj in state["runs"].items():
         records = list((run_obj.get("cases") or {}).values())
         if records:
-            summaries.append(
-                _aggregate_arm_metrics(
-                    run_obj["model"],
-                    run_obj["arm_key"],
-                    {
-                        "label": run_obj["arm_label"],
-                        "flags": run_obj["ablation_flags"],
-                    },
-                    records,
-                )
+            rep_idx = run_obj.get("rep_idx")
+            agg = _aggregate_arm_metrics(
+                run_obj["model"],
+                run_obj["arm_key"],
+                {
+                    "label": run_obj["arm_label"],
+                    "flags": run_obj["ablation_flags"],
+                },
+                records,
+                rep_idx=rep_idx,
             )
+            summaries.append(agg)
+            grouped_multi.setdefault((run_obj["model"], run_obj["arm_key"]), []).append(agg)
     state["summaries"] = summaries
+    multi_summaries: list[dict[str, Any]] = []
+    for (m_name, a_key), aggs in grouped_multi.items():
+        ex_vals = [float(a["ex_pct"]) for a in aggs]
+        vsr_vals = [float(a["vsr_pct"]) for a in aggs]
+        ms: dict[str, Any] = {
+            "model": m_name,
+            "arm_key": a_key,
+            "arm_label": aggs[0]["arm_label"],
+            "n_runs": len(aggs),
+            "n_cases": aggs[0]["n_cases"],
+            "ta_mean_pct": round(statistics.mean(ex_vals), 2),
+            "ta_std_pct": round(statistics.stdev(ex_vals), 2) if len(ex_vals) >= 2 else 0.0,
+            "ta_runs_pass": [int(a["ex_pass"]) for a in aggs],
+            "oneshot_ta_mean_pct": round(statistics.mean(float(a["oneshot_pct"]) for a in aggs), 2),
+            "sla30_ta_mean_pct": round(statistics.mean(float(a["sla30_pct"]) for a in aggs), 2),
+            "vsr_mean_pct": round(statistics.mean(vsr_vals), 2),
+            "avg_sql_rewrites_mean": round(statistics.mean(float(a["avg_sql_rewrites"]) for a in aggs), 2),
+            "max_sql_rewrites_max": max(int(a["max_sql_rewrites"]) for a in aggs),
+            "avg_latency_s_mean": round(statistics.mean(float(a["avg_latency_s"]) for a in aggs), 2),
+            "p90_latency_s_mean": round(statistics.mean(float(a["p90_latency_s"]) for a in aggs), 2),
+        }
+        if all("sql_ex_pct" in a for a in aggs):
+            sqlex_vals = [float(a["sql_ex_pct"]) for a in aggs]
+            ms["sql_ex_mean_pct"] = round(statistics.mean(sqlex_vals), 2)
+            ms["sql_ex_std_pct"] = round(statistics.stdev(sqlex_vals), 2) if len(sqlex_vals) >= 2 else 0.0
+            ms["sql_ex_runs_pass"] = [int(a["sql_ex_pass"]) for a in aggs]
+            ms["oneshot_sql_ex_mean_pct"] = round(
+                statistics.mean(float(a["oneshot_sql_ex_pct"]) for a in aggs), 2
+            )
+            ms["sla30_sql_ex_mean_pct"] = round(
+                statistics.mean(float(a["sla30_sql_ex_pct"]) for a in aggs), 2
+            )
+        multi_summaries.append(ms)
+    state["multi_run_summaries"] = multi_summaries
     now_iso = datetime.now(timezone.utc).isoformat()
     try:
         git_head = (
@@ -274,7 +450,7 @@ def _save_state(
     elif eval_commit.strip():
         state["updated_at_utc"] = eval_completed_utc
     s_cfg = get_settings()
-    state["provenance"] = {
+    prov_dict: dict[str, Any] = {
         "batch_eval_completed_at_utc": eval_completed_utc,
         "provenance_saved_at_utc": now_iso,
         "git_post_eval_commit": eval_commit_short,
@@ -287,13 +463,24 @@ def _save_state(
         "briefing_temperature": float(s_cfg.llm_temperature_briefing),
         "max_parallel_workers": int(concurrency),
     }
+    if state.get("freeze_verification"):
+        prov_dict["freeze_verification"] = state["freeze_verification"]
+    if state.get("heldout_overlap_profile"):
+        prov_dict["heldout_overlap_profile"] = state["heldout_overlap_profile"]
+    state["provenance"] = prov_dict
     path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list-models", action="store_true", help="List LiteLLM models and exit")
-    parser.add_argument("--suite", choices=("core", "full"), default="core")
+    parser.add_argument("--suite", choices=("core", "full", "heldout", "deepwater"), default="core")
+    parser.add_argument(
+        "--runs",
+        type=int,
+        default=1,
+        help="Number of independent repetitions per (model, arm) (default: 1; use 3 for held-out variance)",
+    )
     parser.add_argument(
         "--cases",
         default="",
@@ -342,8 +529,15 @@ def main() -> int:
         default="",
         help="Optional git commit ref at batch evaluation time to compute db_sha256_at_batch_eval from git blob",
     )
-    parser.add_argument("--out", type=Path, default=RESULTS_PATH)
+    parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
+    if args.out is None:
+        if args.suite == "heldout":
+            args.out = HELDOUT_RESULTS_PATH
+        elif args.suite == "deepwater":
+            args.out = DEEPWATER_RESULTS_PATH
+        else:
+            args.out = RESULTS_PATH
 
     if args.list_models:
         models = list_gateway_models()
@@ -352,9 +546,28 @@ def main() -> int:
 
     os.environ["MART_DUCKDB"] = str(MP_DB)
     load_agent_env()
-    case_map = mp_cases_by_id()
 
-    suite_case_ids = list(CORE_DIAGNOSTIC_CASES if args.suite == "core" else FULL_64_CASES)
+    freeze_info: dict[str, Any] | None = None
+    overlap_prof: dict[str, Any] | None = None
+    if args.suite == "heldout":
+        freeze_info = verify_heldout_freeze()
+        print(
+            f"[FREEZE-OK] Verified zero-byte diff against {freeze_info['freeze_tag']} ({freeze_info['freeze_commit_sha'][:8]})"
+        )
+        case_map = heldout_cases_by_id(MP_DB)
+        overlap_prof = compute_heldout_overlap_profile(MP_DB)
+        suite_case_ids = list(HELDOUT_24_IDS)
+    elif args.suite == "deepwater":
+        freeze_info = verify_heldout_freeze()
+        print(
+            f"[FREEZE-OK] Verified zero-byte diff against {freeze_info['freeze_tag']} ({freeze_info['freeze_commit_sha'][:8]})"
+        )
+        case_map = mp_cases_by_id()
+        suite_case_ids = list(DEEP_WATER_12_CASES)
+    else:
+        case_map = mp_cases_by_id()
+        suite_case_ids = list(CORE_DIAGNOSTIC_CASES if args.suite == "core" else FULL_64_CASES)
+
     if args.cases.strip():
         case_ids = [c.strip() for c in args.cases.split(",") if c.strip()]
     else:
@@ -384,9 +597,14 @@ def main() -> int:
     models = [m.strip() for m in raw_models.split(",") if m.strip()]
     state = _load_existing(args.out) if args.resume else {"runs": {}, "summaries": []}
     state["suite"] = args.suite
+    if freeze_info is not None:
+        state["freeze_verification"] = freeze_info
+    if overlap_prof is not None:
+        state["heldout_overlap_profile"] = overlap_prof
     if not (args.resume and state.get("case_ids") and args.cases.strip()):
         state["case_ids"] = suite_case_ids if args.resume else case_ids
 
+    n_reps = max(1, int(args.runs))
     for model in models:
         os.environ["MART_AGENT_MODEL"] = model
         get_settings.cache_clear()
@@ -396,121 +614,130 @@ def main() -> int:
         for arm_key in arm_keys:
             arm_meta = ABLATION_ARMS[arm_key]
             ab_flags = parse_ablation_flags(arm_meta["flags"])
-            run_key = f"{active_model}::{arm_key}"
-            run_obj = state["runs"].setdefault(
-                run_key,
-                {
-                    "model": active_model,
-                    "arm_key": arm_key,
-                    "arm_label": arm_meta["label"],
-                    "ablation_flags": arm_meta["flags"],
-                    "cases": {},
-                },
-            )
-
-            print(
-                f"\n================ [Model={active_model} | Arm={arm_key} ({arm_meta['flags'] or 'FULL'})] ================"
-            )
-            pending_cids: list[str] = []
-            for cid in case_ids:
-                if args.resume and not args.force and cid in run_obj["cases"]:
-                    prev = run_obj["cases"][cid]
-                    print(f"  [RESUME-SKIP] {cid}: ok={prev['ok']} ({prev['question_s']}s)")
-                else:
-                    pending_cids.append(cid)
-
-            if not pending_cids:
-                continue
-
-            async def _run_arm_batch(cids: list[str]) -> None:
-                sem = asyncio.Semaphore(max(1, int(args.concurrency)))
-                transient_markers = (
-                    "429",
-                    "503",
-                    "RESOURCE_EXHAUSTED",
-                    "UNAVAILABLE",
-                    "RateLimitError",
-                    "ServiceUnavailableError",
-                    "Too Many Requests",
-                    "high demand",
-                    "Connection error",
-                    "ConnectError",
-                    "APIConnectionError",
+            for rep_i in range(1, n_reps + 1):
+                run_key = f"{active_model}::{arm_key}" if n_reps == 1 else f"{active_model}::{arm_key}::r{rep_i}"
+                run_obj = state["runs"].setdefault(
+                    run_key,
+                    {
+                        "model": active_model,
+                        "arm_key": arm_key,
+                        "arm_label": arm_meta["label"],
+                        "ablation_flags": arm_meta["flags"],
+                        **({"rep_idx": rep_i} if n_reps > 1 else {}),
+                        "cases": {},
+                    },
                 )
 
-                def _is_transient_err(text: str) -> bool:
-                    return any(m in text for m in transient_markers)
+                rep_str = f" | Rep={rep_i}/{n_reps}" if n_reps > 1 else ""
+                print(
+                    f"\n================ [Model={active_model} | Arm={arm_key} ({arm_meta['flags'] or 'FULL'}){rep_str}] ================"
+                )
+                pending_cids: list[str] = []
+                for cid in case_ids:
+                    if args.resume and not args.force and cid in run_obj["cases"]:
+                        prev = run_obj["cases"][cid]
+                        sqlex_tag = f" sql_ex={prev.get('sql_ex')}" if "sql_ex" in prev else ""
+                        print(f"  [RESUME-SKIP] {cid}: ok={prev['ok']}{sqlex_tag} ({prev['question_s']}s)")
+                    else:
+                        pending_cids.append(cid)
 
-                async def _one(cid: str) -> None:
-                    spec = case_map[cid]
-                    async with sem:
-                        max_attempts = 1 + max(0, int(args.retry_transient))
-                        res: dict[str, Any] | None = None
-                        last_transient = False
-                        for attempt in range(1, max_attempts + 1):
-                            t0 = time.perf_counter()
+                if not pending_cids:
+                    continue
+
+                async def _run_arm_batch(cids: list[str], target_run_obj: dict[str, Any]) -> None:
+                    sem = asyncio.Semaphore(max(1, int(args.concurrency)))
+                    transient_markers = (
+                        "429",
+                        "503",
+                        "RESOURCE_EXHAUSTED",
+                        "UNAVAILABLE",
+                        "RateLimitError",
+                        "ServiceUnavailableError",
+                        "Too Many Requests",
+                        "high demand",
+                        "Connection error",
+                        "ConnectError",
+                        "APIConnectionError",
+                    )
+
+                    def _is_transient_err(text: str) -> bool:
+                        return any(m in text for m in transient_markers)
+
+                    async def _one(cid: str) -> None:
+                        spec = case_map[cid]
+                        async with sem:
+                            max_attempts = 1 + max(0, int(args.retry_transient))
+                            res: dict[str, Any] | None = None
                             last_transient = False
-                            try:
-                                res = await run_scenario(spec, slim_sbiz=False)
-                                prob_txt = " | ".join(str(p) for p in (res.get("problems") or []))
-                                if (not res.get("ok")) and _is_transient_err(prob_txt):
-                                    last_transient = True
-                                    if attempt < max_attempts:
+                            for attempt in range(1, max_attempts + 1):
+                                t0 = time.perf_counter()
+                                last_transient = False
+                                try:
+                                    res = await run_scenario(spec, slim_sbiz=False)
+                                    prob_txt = " | ".join(str(p) for p in (res.get("problems") or []))
+                                    if (not res.get("ok")) and _is_transient_err(prob_txt):
+                                        last_transient = True
+                                        if attempt < max_attempts:
+                                            wait_s = min(75, 25 + 15 * (attempt - 1))
+                                            print(
+                                                f"  [RETRY {attempt}/{max_attempts-1}] {cid}: transient upstream error, sleeping {wait_s}s..."
+                                            )
+                                            await asyncio.sleep(wait_s)
+                                            continue
+                                    break
+                                except Exception as exc:
+                                    exc_txt = str(exc)
+                                    last_transient = _is_transient_err(exc_txt)
+                                    print(f"  [EXCEPTION] {cid} (attempt {attempt}/{max_attempts}): {exc_txt[:220]}")
+                                    if last_transient and attempt < max_attempts:
                                         wait_s = min(75, 25 + 15 * (attempt - 1))
-                                        print(
-                                            f"  [RETRY {attempt}/{max_attempts-1}] {cid}: transient upstream error, sleeping {wait_s}s..."
-                                        )
+                                        print(f"  [RETRY {attempt}/{max_attempts-1}] {cid}: sleeping {wait_s}s...")
                                         await asyncio.sleep(wait_s)
                                         continue
-                                break
-                            except Exception as exc:
-                                exc_txt = str(exc)
-                                last_transient = _is_transient_err(exc_txt)
-                                print(f"  [EXCEPTION] {cid} (attempt {attempt}/{max_attempts}): {exc_txt[:220]}")
-                                if last_transient and attempt < max_attempts:
-                                    wait_s = min(75, 25 + 15 * (attempt - 1))
-                                    print(f"  [RETRY {attempt}/{max_attempts-1}] {cid}: sleeping {wait_s}s...")
-                                    await asyncio.sleep(wait_s)
-                                    continue
-                                res = {
-                                    "case_id": cid,
-                                    "label": spec.get("label"),
-                                    "ok": False,
-                                    "problems": [f"Exception: {exc}"],
-                                    "called_tools": [],
-                                    "tool_log": [],
-                                    "question_s": round(time.perf_counter() - t0, 2),
-                                }
-                                break
+                                    res = {
+                                        "case_id": cid,
+                                        "label": spec.get("label"),
+                                        "ok": False,
+                                        "problems": [f"Exception: {exc}"],
+                                        "called_tools": [],
+                                        "tool_log": [],
+                                        "question_s": round(time.perf_counter() - t0, 2),
+                                    }
+                                    break
 
-                        assert res is not None
-                        if last_transient and not res.get("ok") and args.retry_transient > 0:
-                            print(
-                                f"  [SKIP-TRANSIENT] {cid}: exhausted retries on 429/503; not saved so --resume can retry."
+                            assert res is not None
+                            if last_transient and not res.get("ok") and args.retry_transient > 0:
+                                print(
+                                    f"  [SKIP-TRANSIENT] {cid}: exhausted retries on 429/503; not saved so --resume can retry."
+                                )
+                                return
+                            metrics = _extract_case_metrics(res, spec)
+                            target_run_obj["cases"][cid] = metrics
+                            sqlex_info = (
+                                f" sql_ex={metrics['sql_ex']}({metrics['sql_ex_reason']})"
+                                if "sql_ex" in metrics
+                                else ""
                             )
-                            return
-                        metrics = _extract_case_metrics(res, spec)
-                        run_obj["cases"][cid] = metrics
-                        status = "PASS" if metrics["ok"] else "FAIL"
-                        print(
-                            f"  [{status}] {cid} ({spec.get('label')}): "
-                            f"rewrites={metrics['sql_rewrites']} time={metrics['question_s']}s "
-                            + (f"problems={metrics['problems']}" if metrics["problems"] else "")
-                        )
-                        _save_state(
-                            args.out,
-                            state,
-                            args.concurrency,
-                            ran_new_cases=True,
-                            eval_commit=args.eval_commit,
-                        )
-                        if args.case_delay_s > 0:
-                            await asyncio.sleep(float(args.case_delay_s))
+                            status = "PASS" if metrics.get("sql_ex", metrics["ok"]) else "FAIL"
+                            print(
+                                f"  [{status}] {cid} ({spec.get('label')}): ta={metrics['ok']}{sqlex_info} "
+                                f"rewrites={metrics['sql_rewrites']} time={metrics['question_s']}s "
+                                + (f"problems={metrics['problems']}" if metrics["problems"] else "")
+                            )
+                            _save_state(
+                                args.out,
+                                state,
+                                args.concurrency,
+                                ran_new_cases=True,
+                                eval_commit=args.eval_commit,
+                            )
+                            if args.case_delay_s > 0:
+                                await asyncio.sleep(float(args.case_delay_s))
 
-                await asyncio.gather(*(_one(c) for c in cids))
+                    await asyncio.gather(*(_one(c) for c in cids))
 
-            with ablation_scope(ab_flags):
-                asyncio.run(_run_arm_batch(pending_cids))
+                with ablation_scope(ab_flags):
+                    asyncio.run(_run_arm_batch(pending_cids, run_obj))
 
     _save_state(
         args.out,
