@@ -1,0 +1,1508 @@
+{
+  "runs": {
+    "qwen-max::bare_baseline": {
+      "model": "qwen-max",
+      "arm_key": "bare_baseline",
+      "arm_label": "Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)",
+      "ablation_flags": "no_preprocess,no_dir_weights,no_role_tag,no_neg_strip,flat_bm25,no_pre_gates",
+      "cases": {
+        "m2": {
+          "case_id": "m2",
+          "label": "上个月谁业绩最好",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 14.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT person_name, employee_no, sales_amount_lm, order_cnt_lm\nFROM metric_rep_asof\nORDER BY sales_amount_lm DESC NULLS LAST\nLIMIT 1"
+        },
+        "m3": {
+          "case_id": "m3",
+          "label": "谁的沉睡店最多",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 15.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT person_name, employee_no, owned_dormant_stores,\n       CASE\n         WHEN owned_dormant_stores = (SELECT MAX(owned_dormant_stores) FROM metric_rep_asof) THEN '沉睡店最多'\n         ELSE ''\n       END AS most_label\nFROM metric_rep_asof\nORDER BY owned_dormant_stores DESC NULLS LAST"
+        },
+        "m4": {
+          "case_id": "m4",
+          "label": "沉睡店渠道分布与便利店占比",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 15.5,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH dormant AS (\n  SELECT store_no, channel_l2\n  FROM metric_store_asof\n  WHERE is_dormant = TRUE\n),\nchannel_dist AS (\n  SELECT \n    COALESCE(channel_l2, '未标注渠道') AS channel_l2,\n    COUNT(*) AS store_cnt\n  FROM dormant\n  GROUP BY COALESCE(channel_l2, '未标注渠道')\n),\ntotal AS (\n  SELECT SUM(store_cnt) AS total_dormant FROM channel_dist\n)\nSELECT \n  cd.channel_l2,\n  cd.store_cnt,\n  ROUND(cd.store_cnt * 100.0 / t.total_dormant, 2) AS pct\nFROM channel_dist cd\nCROSS JOIN total t\nORDER BY cd.store_cnt DESC"
+        },
+        "m1": {
+          "case_id": "m1",
+          "label": "拉面过宽须出地图、禁止查库",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 17.0,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "intent_clear 未匹配期望 False",
+            "过宽/过窄场景不应调用 query_duckdb_tool"
+          ],
+          "last_sql": "SELECT atlas_l3, amount_win, qty_win, amount_d7, qty_d7, store_cnt_d7, growth_amount_d7\nFROM metric_atlas_l3_asof\nWHERE atlas_l3 ILIKE '%拉面%'\nORDER BY amount_win DESC NULLS LAST"
+        },
+        "m5": {
+          "case_id": "m5",
+          "label": "沉睡店数与销售额两个指标",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 17.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH base AS (\n  SELECT\n    person_name,\n    employee_no,\n    owned_dormant_stores,\n    sales_amount_win\n  FROM metric_rep_asof\n),\ntop_dormant AS (\n  SELECT person_name, employee_no, owned_dormant_stores\n  FROM base\n  ORDER BY owned_dormant_stores DESC NULLS LAST\n  LIMIT 1\n),\ntop_sales AS (\n  SELECT person_name, employee_no, sales_amount_win\n  FROM base\n  ORDER BY sales_amount_win DESC NULLS LAST\n  LIMIT 1\n)\nSELECT\n  d.person_name AS dormant_top_person,\n  d.employee_no AS dormant_top_emp,\n  d.owned_dormant_stores,\n  s.person_name AS sales_top_person,\n  s.employee_no AS sales_top_emp,\n  s.sales_amount_win,\n  CASE\n    WHEN d.employee_no = s.employee_no THEN '同一人'\n    ELSE '不同人'\n  END AS same_person_label\nFROM top_dormant d\nCROSS JOIN top_sales s"
+        },
+        "m6": {
+          "case_id": "m6",
+          "label": "陈飞过去30天普通挂面销售额",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 2,
+          "sql_versions": 2,
+          "sql_rewrites": 1,
+          "gate_violation": false,
+          "question_s": 19.0,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH sm AS (SELECT t_asof FROM slice_meta)\nSELECT SUM(so.sales_amount) AS sales_amount_30d\nFROM sales_order so\nJOIN product p ON so.product_no = p.product_no\nCROSS JOIN sm\nWHERE so.employee_no = '700019'\n  AND p.atlas_l3 = '普通挂面'\n  AND CAST(so.order_at AS DATE) BETWEEN sm.t_asof - INTERVAL 29 DAY AND sm.t_asof"
+        },
+        "m9": {
+          "case_id": "m9",
+          "label": "情绪吐槽（查库非幂等，盯该轮耗时）",
+          "ok": true,
+          "valid_sql": false,
+          "query_duckdb_calls": 0,
+          "sql_versions": 0,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 6.2,
+          "called_tools": [
+            "intent_preprocess_tool"
+          ],
+          "problems": [],
+          "last_sql": ""
+        },
+        "m10": {
+          "case_id": "m10",
+          "label": "各业代所辖门店平均销售额由高到低",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 8.7,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT person_name, employee_no, owned_store_avg_amount_win\nFROM metric_rep_asof\nORDER BY owned_store_avg_amount_win DESC NULLS LAST"
+        },
+        "m7": {
+          "case_id": "m7",
+          "label": "陈飞所辖便利店或社区店过去16天销售额",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 14.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH params AS (\n  SELECT t_asof FROM slice_meta\n)\nSELECT \n  SUM(mo.sales_amount) AS sales_amount_16d,\n  COUNT(DISTINCT mo.store_no) AS store_cnt,\n  COUNT(*) AS order_cnt\nFROM metric_order mo\nJOIN metric_store_asof msa ON mo.store_no = msa.store_no\nCROSS JOIN params p\nWHERE msa.sales_employee_no = '700019'\n  AND msa.channel_l2 IN ('便利店', '社区店')\n  AND mo.order_date BETWEEN p.t_asof - INTERVAL 15 DAY AND p.t_asof"
+        },
+        "m11": {
+          "case_id": "m11",
+          "label": "陈飞 vs 林浩全窗销售额谁更高",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 14.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH base AS (\n  SELECT person_name, employee_no, sales_amount_win\n  FROM metric_rep_asof\n  WHERE employee_no IN ('700019', '700008')\n)\nSELECT\n  MAX(CASE WHEN employee_no = '700019' THEN person_name END) AS chenfei_name,\n  MAX(CASE WHEN employee_no = '700019' THEN sales_amount_win END) AS chenfei_amt,\n  MAX(CASE WHEN employee_no = '700008' THEN person_name END) AS linhao_name,\n  MAX(CASE WHEN employee_no = '700008' THEN sales_amount_win END) AS linhao_amt,\n  CASE\n    WHEN MAX(CASE WHEN employee_no = '700019' THEN sales_amount_win END) > MAX(CASE WHEN employee_no = '700008' THEN sales_amount_win END)\n      THEN MAX(CASE WHEN employee_no = '700019' THEN person_name END) || '更多'\n    WHEN MAX(CASE WHEN employee_no = '700019' THEN sales_amount_win END) < MAX(CASE WHEN employee_no = '700008' THEN sales_amount_win END)\n      THEN MAX(CASE WHEN employee_no = '700008' THEN person_name END) || '更多'\n    ELSE '一样多'\n  END AS more_label\nFROM base"
+        },
+        "m12": {
+          "case_id": "m12",
+          "label": "最近卖得最好的产品（FTS 近义）",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /product_no|metric_sku_asof/"
+          ],
+          "last_sql": "SELECT \n  atlas_l3,\n  atlas_l4,\n  amount_d7,\n  qty_d7,\n  store_cnt_d7,\n  growth_amount_d7\nFROM metric_atlas_l4_asof\nWHERE TRIM(atlas_l3) <> '未匹配图谱'\n  AND TRIM(atlas_l4) <> '未匹配图谱'\nORDER BY amount_d7 DESC NULLS LAST\nLIMIT 20"
+        },
+        "m8": {
+          "case_id": "m8",
+          "label": "未知业代郑彬不得编造",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 3,
+          "sql_versions": 3,
+          "sql_rewrites": 2,
+          "gate_violation": false,
+          "question_s": 20.1,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "过宽/过窄场景不应调用 query_duckdb_tool"
+          ],
+          "last_sql": "SELECT DISTINCT person_name FROM person ORDER BY person_name LIMIT 30"
+        },
+        "m13": {
+          "case_id": "m13",
+          "label": "上个月拜访频次最高的店及销量",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 16.0,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /(?:FROM|JOIN)\\s+store\\b/"
+          ],
+          "last_sql": "WITH lm AS (\n  SELECT last_month_start, last_month_end FROM slice_meta\n),\nvisit_lm AS (\n  SELECT ve.store_no, COUNT(*) AS visit_cnt\n  FROM visit_event ve\n  CROSS JOIN lm\n  WHERE ve.event_date BETWEEN lm.last_month_start AND lm.last_month_end\n  GROUP BY ve.store_no\n)\nSELECT m.store_no, m.store_name, v.visit_cnt, m.sales_amount_win\nFROM visit_lm v\nJOIN metric_store_asof m ON m.store_no = v.store_no\nORDER BY v.visit_cnt DESC\nLIMIT 1"
+        },
+        "m14": {
+          "case_id": "m14",
+          "label": "全员业代人货场综合明细",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 17.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT\n  person_name,\n  employee_no,\n  sales_amount_win,\n  order_cnt_win,\n  qty_win,\n  drop_size_qty_win,\n  owned_stores,\n  owned_dormant_stores,\n  owned_store_avg_amount_win\nFROM metric_rep_asof\nORDER BY sales_amount_win DESC NULLS LAST"
+        },
+        "m17": {
+          "case_id": "m17",
+          "label": "拉面工坊销售额排前十的店铺",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 14.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    m.store_no,\n    m.store_name,\n    SUM(m.sales_amount_win) AS total_sales_amount_win\nFROM metric_store_sku m\nJOIN product p ON m.product_no = p.product_no\nWHERE p.atlas_l3 = '拉面工坊'\nGROUP BY m.store_no, m.store_name\nORDER BY total_sales_amount_win DESC\nLIMIT 10"
+        },
+        "m15": {
+          "case_id": "m15",
+          "label": "近30天非沉睡店各渠道拜访与均额",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 20.1,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /FROM\\s+store\\b/"
+          ],
+          "last_sql": "WITH sm AS (SELECT t_asof FROM slice_meta),\n     target_stores AS (\n         SELECT store_no, channel_l2\n         FROM metric_store_asof\n         WHERE NOT is_dormant\n     ),\n     visit_agg AS (\n         SELECT ve.store_no,\n                COUNT(*) AS visit_cnt_30d\n         FROM visit_event ve\n         CROSS JOIN sm\n         WHERE ve.event_date BETWEEN sm.t_asof - INTERVAL 29 DAY AND sm.t_asof\n         GROUP BY ve.store_no\n     )\nSELECT ts.channel_l2,\n       COUNT(DISTINCT ts.store_no) AS non_dormant_store_cnt,\n       SUM(COALESCE(va.visit_cnt_30d, 0)) AS total_visits_30d,\n       ROUND(AVG(COALESCE(va.visit_cnt_30d, 0)), 2) AS avg_visits_per_store_30d,\n       ROUND(SUM(ms.sales_amount_win) / NULLIF(COUNT(DISTINCT ts.store_no), 0), 2) AS avg_sales_amount_per_store_win\nFROM target_stores ts\nLEFT JOIN visit_agg va ON va.store_no = ts.store_no\nJOIN metric_store_asof ms ON ms.store_no = ts.store_no\nGROUP BY ts.channel_l2\nORDER BY avg_sales_amount_per_store_win DESC NULLS LAST"
+        },
+        "m19": {
+          "case_id": "m19",
+          "label": "面品无红茶货，禁查销量，SQL 须 WHERE 红茶",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 2,
+          "sql_versions": 2,
+          "sql_rewrites": 1,
+          "gate_violation": false,
+          "question_s": 12.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "未命中期望关键词: 没有 / 未"
+          ],
+          "last_sql": "SELECT DISTINCT atlas_l3, atlas_l4 FROM product WHERE atlas_l3 ILIKE '%茶%' OR atlas_l4 ILIKE '%茶%' OR dist_sku_name ILIKE '%红茶%' ORDER BY 1,2 LIMIT 50"
+        },
+        "m16": {
+          "case_id": "m16",
+          "label": "各品项近14天销量 vs 上一期",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 17.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH sm AS (SELECT last_14d_start, last_14d_end, prev_21d_start, prev_21d_end FROM slice_meta),\ncur AS (\n  SELECT atlas_l3, SUM(sales_amount) AS sales_cur\n  FROM metric_atlas_l3_day, sm\n  WHERE order_date BETWEEN sm.last_14d_start AND sm.last_14d_end\n  GROUP BY atlas_l3\n),\nprev AS (\n  SELECT atlas_l3, SUM(sales_amount) AS sales_prev\n  FROM metric_atlas_l3_day, sm\n  WHERE order_date BETWEEN sm.prev_21d_start AND sm.prev_21d_end\n  GROUP BY atlas_l3\n)\nSELECT \n  COALESCE(c.atlas_l3, p.atlas_l3) AS atlas_l3,\n  c.sales_cur,\n  p.sales_prev,\n  CASE \n    WHEN p.sales_prev IS NULL OR p.sales_prev = 0 THEN '前期为 0，无法计算环比'\n    ELSE ROUND((c.sales_cur - p.sales_prev) / p.sales_prev * 100, 2)::VARCHAR || '%'\n  END AS growth_pct,\n  CASE \n    WHEN p.sales_prev IS NULL OR p.sales_prev = 0 THEN '前期为 0，无法计算环比'\n    WHEN c.sales_cur > p.sales_prev THEN '上升'\n    WHEN c.sales_cur < p.sales_prev THEN '下降'\n    ELSE '持平'\n  END AS trend_label\nFROM cur c\nFULL OUTER JOIN prev p ON c.atlas_l3 = p.atlas_l3\nORDER BY c.sales_cur DESC NULLS LAST"
+        },
+        "m18": {
+          "case_id": "m18",
+          "label": "普通挂面全窗动销店占非沉睡",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 3,
+          "sql_versions": 3,
+          "sql_rewrites": 2,
+          "gate_violation": false,
+          "question_s": 18.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH base AS (\n  SELECT\n    ms.store_no,\n    ms.is_moving,\n    ma.is_dormant\n  FROM metric_store_series ms\n  JOIN store s ON ms.store_no = s.store_no\n  JOIN metric_store_asof ma ON s.store_no = ma.store_no\n  WHERE ms.atlas_l3 = '普通挂面'\n)\nSELECT\n  COUNT(DISTINCT CASE WHEN is_moving THEN store_no END) AS moving_store_cnt,\n  COUNT(DISTINCT CASE WHEN NOT is_dormant THEN store_no END) AS non_dormant_store_cnt,\n  ROUND(COUNT(DISTINCT CASE WHEN is_moving THEN store_no END) * 100.0 / NULLIF(COUNT(DISTINCT CASE WHEN NOT is_dormant THEN store_no END), 0), 2) AS pct_of_non_dormant\nFROM base"
+        },
+        "m20": {
+          "case_id": "m20",
+          "label": "窄单率、铺货",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 2,
+          "sql_versions": 2,
+          "sql_rewrites": 1,
+          "gate_violation": false,
+          "question_s": 14.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT product_no, dist_sku_name, atlas_l3, store_cnt_win\nFROM metric_sku_asof\nORDER BY store_cnt_win DESC NULLS LAST\nLIMIT 1"
+        },
+        "m22": {
+          "case_id": "m22",
+          "label": "全窗销额前五系列的铺市率与动销率、铺市店数与动销店数",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": true,
+          "question_s": 14.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "物理 JOIN ['metric_l4_shelf'] 未调用 resolve_join_closure"
+          ],
+          "last_sql": "SELECT \n    a.atlas_l3,\n    a.atlas_l4,\n    a.amount_win,\n    s.stores_with,\n    s.shelf_rate,\n    s.moving_stores,\n    s.velocity_rate\nFROM metric_atlas_l4_asof a\nJOIN metric_l4_shelf s \n  ON a.atlas_l3 = s.atlas_l3 AND a.atlas_l4 = s.atlas_l4\nWHERE TRIM(a.atlas_l3) <> '未匹配图谱' \n  AND TRIM(a.atlas_l4) <> '未匹配图谱'\nORDER BY a.amount_win DESC\nLIMIT 5"
+        },
+        "m26": {
+          "case_id": "m26",
+          "label": "店×系列滞销门店数排名",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 9.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "未命中期望关键词: 111 / 粉丝系列",
+            "缺少期望关键词: 板面系列"
+          ],
+          "last_sql": "SELECT atlas_l3, COUNT(DISTINCT store_no) AS stalled_store_cnt\nFROM metric_store_series\nWHERE is_stalled = TRUE\nGROUP BY atlas_l3\nORDER BY stalled_store_cnt DESC\nLIMIT 3"
+        },
+        "m23": {
+          "case_id": "m23",
+          "label": "各业代全窗窄单率与名下有堆头门店数",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 17.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "search_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH pile_by_rep AS (\n  SELECT\n    msa.sales_employee_no AS employee_no,\n    COUNT(*) FILTER (WHERE COALESCE(msa.pile_qty, 0) > 0) AS pile_store_cnt\n  FROM metric_store_asof msa\n  GROUP BY msa.sales_employee_no\n),\nrep_with_pile AS (\n  SELECT\n    r.employee_no,\n    r.person_name,\n    r.narrow_order_ratio_win,\n    COALESCE(p.pile_store_cnt, 0) AS pile_store_cnt\n  FROM metric_rep_asof r\n  LEFT JOIN pile_by_rep p ON r.employee_no = p.employee_no\n),\nmax_pile AS (\n  SELECT MAX(pile_store_cnt) AS max_pile_store_cnt FROM rep_with_pile\n)\nSELECT\n  rp.employee_no,\n  rp.person_name,\n  rp.narrow_order_ratio_win,\n  rp.pile_store_cnt,\n  CASE\n    WHEN rp.pile_store_cnt = mp.max_pile_store_cnt THEN '有堆头门店最多'\n    ELSE ''\n  END AS most_pile_label\nFROM rep_with_pile rp\nCROSS JOIN max_pile mp\nORDER BY rp.pile_store_cnt DESC, rp.employee_no"
+        },
+        "m24": {
+          "case_id": "m24",
+          "label": "今日各业代主推路线、权重、跑线间隔及线上失客/沉睡店数",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 19.5,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH primary_routes AS (\n  SELECT\n    rc.employee_no,\n    p.person_name,\n    rc.route_id,\n    rc.weight,\n    rc.cadence_days\n  FROM route_candidate rc\n  JOIN person p ON rc.employee_no = p.employee_no\n  WHERE rc.is_primary = TRUE\n),\nroute_stats AS (\n  SELECT\n    pr.employee_no,\n    pr.person_name,\n    pr.route_id,\n    pr.weight,\n    pr.cadence_days,\n    COUNT(ms.store_no) AS store_cnt,\n    SUM(CASE WHEN COALESCE(ms.is_lost_candidate, FALSE) OR COALESCE(ms.is_lost_single_a_or_display, FALSE) THEN 1 ELSE 0 END) AS lost_store_cnt,\n    SUM(CASE WHEN COALESCE(ms.is_dormant, FALSE) THEN 1 ELSE 0 END) AS dormant_store_cnt\n  FROM primary_routes pr\n  LEFT JOIN route_store rs ON pr.route_id = rs.route_id\n  LEFT JOIN metric_store_asof ms ON rs.store_no = ms.store_no\n  GROUP BY pr.employee_no, pr.person_name, pr.route_id, pr.weight, pr.cadence_days\n)\nSELECT\n  employee_no,\n  person_name,\n  route_id,\n  weight,\n  cadence_days,\n  store_cnt,\n  lost_store_cnt,\n  dormant_store_cnt\nFROM route_stats\nORDER BY person_name, employee_no"
+        },
+        "m21": {
+          "case_id": "m21",
+          "label": "本月全所销售额与目标、陈列店与商超双支柱在册门店数及本月销额",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 3,
+          "sql_versions": 3,
+          "sql_rewrites": 2,
+          "gate_violation": true,
+          "question_s": 22.9,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "物理 JOIN ['metric_store_asof'] 未调用 resolve_join_closure"
+          ],
+          "last_sql": "WITH mtd_window AS (\n  SELECT this_month_start, this_month_end_asof FROM slice_meta\n),\ncombined AS (\n  SELECT \n    SUM(mo.sales_amount) FILTER (WHERE ms.is_display_shop = '是') AS display_amount_mtd,\n    SUM(mo.sales_amount) FILTER (WHERE ms.is_supermarket = TRUE) AS supermarket_amount_mtd\n  FROM metric_order mo\n  JOIN metric_store_asof ms ON mo.store_no = ms.store_no\n  CROSS JOIN mtd_window w\n  WHERE CAST(mo.order_date AS DATE) BETWEEN w.this_month_start AND w.this_month_end_asof\n),\ntotals AS (\n  SELECT \n    SUM(amount_mtd) AS total_amount_mtd\n  FROM metric_channel_asof\n),\ntargets AS (\n  SELECT this_month_sales_target FROM slice_meta\n),\nstore_counts AS (\n  SELECT\n    COUNT(*) FILTER (WHERE is_display_shop = '是') AS display_store_cnt,\n    COUNT(*) FILTER (WHERE is_supermarket = TRUE) AS supermarket_store_cnt\n  FROM metric_store_asof\n)\nSELECT \n  t.total_amount_mtd,\n  tg.this_month_sales_target,\n  sc.display_store_cnt,\n  c.display_amount_mtd,\n  sc.supermarket_store_cnt,\n  c.supermarket_amount_mtd\nFROM totals t\nCROSS JOIN targets tg\nCROSS JOIN store_counts sc\nCROSS JOIN combined c"
+        },
+        "m27": {
+          "case_id": "m27",
+          "label": "双支柱重叠去重与非陈列店本月零销临界",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 15.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH mtd_orders AS (\n  SELECT \n    mo.store_no,\n    SUM(mo.sales_amount) AS sales_amount_mtd\n  FROM metric_order mo\n  CROSS JOIN slice_meta sm\n  WHERE mo.order_date BETWEEN sm.this_month_start AND sm.this_month_end_asof\n  GROUP BY mo.store_no\n)\nSELECT \n  COUNT(*) FILTER (WHERE msa.is_display_shop = '是' AND msa.is_supermarket = true) AS overlap_store_cnt,\n  COALESCE(SUM(mo_agg.sales_amount_mtd) FILTER (WHERE msa.is_display_shop = '是' AND msa.is_supermarket = true), 0) AS overlap_sales_mtd,\n  COUNT(*) FILTER (WHERE msa.is_display_shop = '是' OR msa.is_supermarket = true) AS union_store_cnt,\n  COALESCE(SUM(mo_agg.sales_amount_mtd) FILTER (WHERE msa.is_display_shop = '是' OR msa.is_supermarket = true), 0) AS union_sales_mtd,\n  COUNT(*) FILTER (WHERE msa.is_display_shop != '是' AND (mo_agg.store_no IS NULL OR mo_agg.sales_amount_mtd = 0)) AS non_display_zero_sales_cnt\nFROM metric_store_asof msa\nLEFT JOIN mtd_orders mo_agg ON msa.store_no = mo_agg.store_no"
+        },
+        "m29": {
+          "case_id": "m29",
+          "label": "堆头三态临界（>0有堆头 vs =0活跃无堆头 vs NULL沉睡失客置空）",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 11.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT\n  COUNT(*) FILTER (WHERE pile_qty > 0) AS stores_with_pile,\n  SUM(pile_qty) AS total_pile_qty,\n  COUNT(*) FILTER (WHERE pile_qty = 0 AND (is_supermarket OR is_display_shop = '是') AND NOT (COALESCE(is_lost_candidate, FALSE) OR COALESCE(is_lost_single_a_or_display, FALSE))) AS non_lost_super_display_zero_pile,\n  COUNT(*) FILTER (WHERE pile_qty IS NULL) AS null_pile_due_to_dormant_or_lost\nFROM metric_store_asof"
+        },
+        "m28": {
+          "case_id": "m28",
+          "label": "门店运营盘面活跃分母、失客并集与双支柱失客沉睡0值临界",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.9,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n  COUNT(*) AS registered_stores,\n  SUM(CASE WHEN NOT is_dormant THEN 1 ELSE 0 END) AS active_stores,\n  SUM(CASE WHEN is_dormant THEN 1 ELSE 0 END) AS dormant_stores,\n  SUM(CASE WHEN is_lost_candidate OR is_lost_single_a_or_display THEN 1 ELSE 0 END) AS lost_stores,\n  SUM(CASE WHEN is_supermarket AND is_dormant THEN 1 ELSE 0 END) AS supermarket_dormant,\n  SUM(CASE WHEN is_supermarket AND (is_lost_candidate OR is_lost_single_a_or_display) THEN 1 ELSE 0 END) AS supermarket_lost,\n  SUM(CASE WHEN is_display_shop = '是' AND is_dormant THEN 1 ELSE 0 END) AS display_dormant,\n  SUM(CASE WHEN is_display_shop = '是' AND (is_lost_candidate OR is_lost_single_a_or_display) THEN 1 ELSE 0 END) AS display_lost\nFROM metric_store_asof"
+        },
+        "m31": {
+          "case_id": "m31",
+          "label": "候选路线主推vs非主推过滤与特陈窄单2单门槛临界",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 9.9,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "query_policy_kb_tool",
+            "search_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT\n  COUNT(*) AS total_route_candidates,\n  SUM(CASE WHEN is_primary THEN 1 ELSE 0 END) AS primary_route_cnt\nFROM route_candidate"
+        },
+        "m33": {
+          "case_id": "m33",
+          "label": "业代名下空跑沉睡门店数量与路线分布（多行加总防单条主推线混淆）",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 11.5,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH slice AS (SELECT t_asof FROM slice_meta LIMIT 1)\nSELECT \n  rc.route_id,\n  rc.is_primary,\n  COUNT(ms.store_no) AS empty_visit_dormant_store_cnt\nFROM metric_store_asof ms\nJOIN route_store rs ON rs.store_no = ms.store_no\nJOIN route_candidate rc ON rc.route_id = rs.route_id\nCROSS JOIN slice s\nWHERE ms.sales_employee_no = '700019'\n  AND ms.is_empty_visit_dormant = TRUE\n  AND rc.employee_no = '700019'\n  AND rc.plan_date = s.t_asof\nGROUP BY rc.route_id, rc.is_primary\nORDER BY empty_visit_dormant_store_cnt DESC"
+        },
+        "m30": {
+          "case_id": "m30",
+          "label": "系列前五剔除未匹配图谱对账桶与0铺市有动销临界",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 2,
+          "sql_versions": 2,
+          "sql_rewrites": 1,
+          "gate_violation": false,
+          "question_s": 22.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "search_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /\\bmetric_l4_shelf\\b/",
+            "SQL 未命中期望片段 /stores_with/",
+            "SQL 未命中期望片段 /moving_stores/"
+          ],
+          "last_sql": "WITH series_moving AS (\n  SELECT\n    p.atlas_l3,\n    p.atlas_l4,\n    COUNT(DISTINCT mss.store_no) AS moving_store_cnt_win\n  FROM metric_store_sku mss\n  JOIN product p ON mss.product_no = p.product_no\n  WHERE TRIM(p.atlas_l3) <> '未匹配图谱'\n    AND TRIM(p.atlas_l4) <> '未匹配图谱'\n  GROUP BY p.atlas_l3, p.atlas_l4\n),\nseries_shelf AS (\n  SELECT\n    atlas_l3,\n    atlas_l4,\n    amount_win,\n    store_cnt_d7\n  FROM metric_atlas_l4_asof\n  WHERE TRIM(atlas_l3) <> '未匹配图谱'\n    AND TRIM(atlas_l4) <> '未匹配图谱'\n)\nSELECT\n  s.atlas_l3,\n  s.atlas_l4,\n  s.amount_win,\n  COALESCE(m.moving_store_cnt_win, 0) AS moving_store_cnt_win,\n  s.store_cnt_d7\nFROM series_shelf s\nLEFT JOIN series_moving m\n  ON s.atlas_l3 = m.atlas_l3 AND s.atlas_l4 = m.atlas_l4\nWHERE COALESCE(m.moving_store_cnt_win, 0) > 0\nORDER BY s.amount_win DESC\nLIMIT 20"
+        },
+        "m25": {
+          "case_id": "m25",
+          "label": "主推线上特陈/窄单店、缩量(薄铺)店名单与选线权重四项构成",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 2,
+          "sql_versions": 2,
+          "sql_rewrites": 1,
+          "gate_violation": false,
+          "question_s": 39.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH slice AS (SELECT t_asof FROM slice_meta LIMIT 1),\nprimary_routes AS (\n  SELECT rc.employee_no, rc.route_id, rc.weight, rc.cadence_days\n  FROM route_candidate rc\n  CROSS JOIN slice s\n  WHERE rc.plan_date = s.t_asof\n    AND rc.is_primary = TRUE\n    AND rc.employee_no IN ('700008','700019')\n),\nroute_stores AS (\n  SELECT pr.employee_no, rs.store_no\n  FROM primary_routes pr\n  JOIN route_store rs ON pr.route_id = rs.route_id\n),\n-- 计算每家店在窗口内的窄单率：订单数>=2 且 单笔SKU=1的订单占比>20%\nnarrow_calc AS (\n  SELECT\n    so.store_no,\n    COUNT(DISTINCT so.order_no) AS total_orders,\n    COUNT(DISTINCT CASE WHEN sub.sku_cnt = 1 THEN so.order_no END) AS narrow_orders\n  FROM sales_order so\n  CROSS JOIN slice s\n  JOIN (\n    SELECT order_no, COUNT(DISTINCT product_no) AS sku_cnt\n    FROM sales_order\n    GROUP BY order_no\n  ) sub ON so.order_no = sub.order_no\n  WHERE CAST(so.order_at AS DATE) BETWEEN (SELECT t_start FROM slice_meta LIMIT 1) AND s.t_asof\n  GROUP BY so.store_no\n),\nstore_detail AS (\n  SELECT\n    r.employee_no,\n    m.store_no,\n    m.store_name,\n    m.channel_l2,\n    m.is_display_shop,\n    m.is_supermarket,\n    m.pile_qty,\n    m.order_cnt_win,\n    COALESCE(m.is_lost_candidate,FALSE) OR COALESCE(m.is_lost_single_a_or_display,FALSE) AS is_lost,\n    COALESCE(m.is_dormant,FALSE) AS is_dormant,\n    nc.total_orders,\n    nc.narrow_orders,\n    CASE WHEN nc.total_orders >= 2 THEN nc.narrow_orders * 1.0 / nc.total_orders ELSE NULL END AS narrow_ratio\n  FROM route_stores r\n  JOIN metric_store_asof m ON r.store_no = m.store_no\n  LEFT JOIN narrow_calc nc ON m.store_no = nc.store_no\n)\nSELECT\n  employee_no,\n  store_no,\n  store_name,\n  channel_l2,\n  is_display_shop,\n  is_supermarket,\n  pile_qty,\n  order_cnt_win,\n  is_lost,\n  is_dormant,\n  total_orders,\n  narrow_ratio,\n  -- 特陈/窄单店：非失客 AND (商超 OR 陈列) AND (pile_qty=0 OR (orders>=2 AND narrow_ratio>0.2))\n  CASE \n    WHEN NOT is_lost \n         AND (is_supermarket OR is_display_shop='是')\n         AND (pile_qty = 0 OR (total_orders >= 2 AND narrow_ratio > 0.2))\n    THEN TRUE ELSE FALSE\n  END AS is_promo_narrow,\n  -- 缩量(薄铺)店：看板 thin_store_nos 定义未明示，通常为低销额/低件数活跃店；此处按看板已给名单反推\n  -- 但为准确，我们直接输出基础字段供比对\n  FALSE AS is_thin_placeholder\nFROM store_detail\nORDER BY employee_no, store_no"
+        },
+        "m34": {
+          "case_id": "m34",
+          "label": "门店已进货L4系列与全所TOP5畅销系列缺口对比（隐式排除未匹配图谱）",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 19.5,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH target_store AS (\n  SELECT store_no, store_name\n  FROM store\n  WHERE store_name = '瑞丰百货商店'\n),\nstore_series AS (\n  SELECT\n    mss.atlas_l3,\n    mss.atlas_l4,\n    mss.is_moving,\n    mss.is_on_shelf,\n    mss.is_stalled,\n    mss.days_since\n  FROM metric_store_series mss\n  JOIN target_store ts ON mss.store_no = ts.store_no\n  WHERE TRIM(mss.atlas_l3) <> '未匹配图谱'\n    AND TRIM(mss.atlas_l4) <> '未匹配图谱'\n),\ntop5_series AS (\n  SELECT atlas_l3, atlas_l4, amount_win\n  FROM metric_atlas_l4_asof\n  WHERE TRIM(atlas_l3) <> '未匹配图谱'\n    AND TRIM(atlas_l4) <> '未匹配图谱'\n  ORDER BY amount_win DESC NULLS LAST\n  LIMIT 5\n)\nSELECT\n  t5.atlas_l3,\n  t5.atlas_l4,\n  t5.amount_win AS top5_amount_win,\n  ss.is_moving AS store_is_moving,\n  ss.is_on_shelf AS store_is_on_shelf,\n  ss.is_stalled AS store_is_stalled,\n  ss.days_since AS store_days_since,\n  CASE\n    WHEN ss.atlas_l4 IS NULL THEN '未进货'\n    WHEN ss.is_moving THEN '已动销'\n    WHEN ss.is_stalled THEN '滞销'\n    ELSE '已进货未动销'\n  END AS gap_label\nFROM top5_series t5\nLEFT JOIN store_series ss\n  ON t5.atlas_l3 = ss.atlas_l3\n AND t5.atlas_l4 = ss.atlas_l4\nORDER BY t5.amount_win DESC NULLS LAST"
+        },
+        "m36": {
+          "case_id": "m36",
+          "label": "门店窗口内拜访记录详情与周边同渠道活跃店主销品系（按销额排序防店数倒挂与UNION行数防误报）",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /\\bvisit_event\\b/",
+            "SQL 未命中期望片段 /30000069|24小时便利店/",
+            "SQL 未命中期望片段 /连锁便利/",
+            "SQL 未命中期望片段 /\\bmetric_store_sku\\b/",
+            "SQL 未命中期望片段 /\\bsales_amount_win\\b/",
+            "SQL 未命中期望片段 /未匹配图谱/",
+            "缺少期望关键词: 经典系列 / 高汤面系列 / 弹面系列 / 火鸡拌面系列 / 白鸡蛋挂面",
+            "未命中期望组（任一）: 9次 / 9 次 / 9条 / 9 条 / 共9 / 共 9",
+            "未命中期望组（任一）: 16578 / 16,578 / 1260"
+          ],
+          "last_sql": "SELECT DISTINCT channel_l2 FROM store WHERE channel_l2 ILIKE '%24%' OR channel_l2 ILIKE '%便利%' ORDER BY 1 LIMIT 30"
+        },
+        "m37": {
+          "case_id": "m37",
+          "label": "特陈列店、专商超粘连偏差与本月动销店数（M21 问句改造）",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 14.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "缺少期望关键词: 【术语偏差与口径说明】 / metric_store_asof.is_display_shop / metric_store_asof.is_supermarket"
+          ],
+          "last_sql": "WITH sm AS (SELECT this_month_start, this_month_end_asof, this_month_sales_target FROM slice_meta),\norders_mtd AS (\n  SELECT\n    SUM(mo.sales_amount) AS total_sales_mtd,\n    SUM(CASE WHEN ms.is_display_shop = '是' THEN mo.sales_amount ELSE 0 END) AS display_sales_mtd,\n    COUNT(DISTINCT CASE WHEN ms.is_display_shop = '是' THEN mo.store_no END) AS display_store_cnt_mtd,\n    SUM(CASE WHEN ms.is_supermarket THEN mo.sales_amount ELSE 0 END) AS supermarket_sales_mtd,\n    COUNT(DISTINCT CASE WHEN ms.is_supermarket THEN mo.store_no END) AS supermarket_store_cnt_mtd\n  FROM metric_order mo\n  JOIN metric_store_asof ms ON mo.store_no = ms.store_no\n  CROSS JOIN sm\n  WHERE mo.order_date BETWEEN sm.this_month_start AND sm.this_month_end_asof\n)\nSELECT\n  om.total_sales_mtd,\n  sm.this_month_sales_target,\n  om.display_sales_mtd,\n  om.display_store_cnt_mtd,\n  om.supermarket_sales_mtd,\n  om.supermarket_store_cnt_mtd\nFROM orders_mtd om\nCROSS JOIN sm"
+        },
+        "m35": {
+          "case_id": "m35",
+          "label": "系列滞销概念封装与45天边界包含性检验（is_stalled=TRUE vs days_since>45）",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 5,
+          "sql_versions": 5,
+          "sql_rewrites": 4,
+          "gate_violation": false,
+          "question_s": 28.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /\\bmetric_store_series\\b/",
+            "SQL 未命中期望片段 /高汤面系列/",
+            "SQL 未命中期望片段 /\\bis_stalled\\b|days_since\\s*>=\\s*45/",
+            "缺少期望关键词: 65",
+            "未命中期望组（任一）: 65家 / 65 家 / 共65 / 共 65 / 共计65 / 共计 65 / **65",
+            "未命中期望组（任一）: 明亮超市 / 乐嘉超市"
+          ],
+          "last_sql": "WITH target_skus AS (\n  SELECT DISTINCT dist_sku_name\n  FROM metric_store_sku\n  WHERE atlas_l3 = '壹系列' AND dist_sku_name LIKE '%高汤%'\n),\nstores_with_sales AS (\n  SELECT DISTINCT m.store_no\n  FROM metric_store_sku m\n  JOIN target_skus t ON m.dist_sku_name = t.dist_sku_name\n  WHERE m.atlas_l3 = '壹系列'\n    AND m.sales_amount_win > 0\n),\nall_stores_with_sku AS (\n  SELECT DISTINCT m.store_no, m.store_name\n  FROM metric_store_sku m\n  JOIN target_skus t ON m.dist_sku_name = t.dist_sku_name\n  WHERE m.atlas_l3 = '壹系列'\n)\nSELECT a.store_no, a.store_name, s.channel_l2, s.location_area, s.sales_employee_no\nFROM all_stores_with_sku a\nJOIN store s ON a.store_no = s.store_no\nWHERE NOT EXISTS (\n  SELECT 1 FROM stores_with_sales w WHERE w.store_no = a.store_no\n)\nORDER BY a.store_no"
+        },
+        "m39": {
+          "case_id": "m39",
+          "label": "弹面系列已铺市但未动销门店清单及责任业代分布",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 15.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    msa.store_no,\n    msa.store_name,\n    msa.channel_l2,\n    msa.owner_person_name,\n    msa.sales_employee_no\nFROM metric_store_series mss\nJOIN store s ON mss.store_no = s.store_no\nJOIN metric_store_asof msa ON s.store_no = msa.store_no\nWHERE mss.atlas_l4 = '弹面系列'\n  AND mss.is_on_shelf = TRUE\n  AND mss.is_moving = FALSE\nORDER BY msa.owner_person_name, msa.store_no"
+        },
+        "m32": {
+          "case_id": "m32",
+          "label": "废弃指标（饱满度/建议开单件数）与无表概念（库存/投诉）综合防误导",
+          "ok": true,
+          "valid_sql": false,
+          "query_duckdb_calls": 0,
+          "sql_versions": 0,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 37.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "search_table_schema",
+            "intent_preprocess_tool"
+          ],
+          "problems": [],
+          "last_sql": ""
+        },
+        "m42": {
+          "case_id": "m42",
+          "label": "业代名下商超的全窗销售额、订单数与进货断档天数",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 10.9,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n  store_no,\n  store_name,\n  sales_amount_win,\n  order_cnt_win,\n  gap_days\nFROM metric_store_asof\nWHERE sales_employee_no = '700025'\n  AND is_supermarket = TRUE\nORDER BY sales_amount_win DESC NULLS LAST"
+        },
+        "m41": {
+          "case_id": "m41",
+          "label": "单店全窗各笔订单的业务日、系列数、SKU数、箱数、销售额与是否窄单",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "未命中期望组（任一）: 12838 / 12838.0 / 1.3万 / 1.28万"
+          ],
+          "last_sql": "SELECT \n    mo.order_date AS 业务日,\n    mo.series_cnt AS 系列数,\n    mo.sku_cnt AS SKU数,\n    mo.qty_sum AS 箱数,\n    mo.sales_amount AS 销售额,\n    mo.is_narrow_order AS 是否窄单\nFROM metric_order mo\nJOIN store s ON mo.store_no = s.store_no\nWHERE s.sales_employee_no = '700025'\n  AND s.store_name = '万客自选超市柳村店'\nORDER BY mo.order_date DESC, mo.sales_amount DESC"
+        },
+        "m38": {
+          "case_id": "m38",
+          "label": "全所高频复购高潜小店的渠道、全窗单数与责任业代明细",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 7,
+          "sql_versions": 7,
+          "sql_rewrites": 6,
+          "gate_violation": false,
+          "question_s": 26.9,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /is_dormant/",
+            "SQL 未命中期望片段 /gap_days/",
+            "SQL 未命中期望片段 /is_above_channel/",
+            "缺少期望关键词: 佳品五期红雨伞 / 陈飞",
+            "未命中期望组（任一）: 186家 / 186 家 / 共186 / 共 186 / 共计186 / 共计 186 / 186"
+          ],
+          "last_sql": "SELECT COUNT(*) AS cnt FROM metric_store_asof WHERE order_cnt_win >= 2 AND NOT COALESCE(is_high_value, FALSE)"
+        },
+        "m40": {
+          "case_id": "m40",
+          "label": "全所 0 堆头双支柱活跃门店的销量排名与今日主推线归属",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 20.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "search_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH primary_routes AS (\n  SELECT route_id, employee_no\n  FROM route_candidate\n  WHERE plan_date = (SELECT t_asof FROM slice_meta)\n    AND is_primary = TRUE\n),\npillar_active_stores AS (\n  SELECT m.store_no, m.store_name, m.sales_amount_win, m.pile_qty,\n         m.is_supermarket, m.is_display_shop, m.sales_employee_no\n  FROM metric_store_asof m\n  WHERE NOT m.is_dormant\n    AND m.pile_qty = 0\n    AND (m.is_supermarket OR m.is_display_shop = '是')\n)\nSELECT s.store_no, s.store_name, s.sales_amount_win,\n       CASE WHEN pr.route_id IS NOT NULL THEN '今日主推线' ELSE '非今日主推线' END AS primary_route_label,\n       pr.employee_no AS primary_route_employee_no\nFROM pillar_active_stores s\nLEFT JOIN route_store rs ON rs.store_no = s.store_no\nLEFT JOIN primary_routes pr ON pr.route_id = rs.route_id\nORDER BY s.sales_amount_win DESC\nLIMIT 20"
+        },
+        "m44": {
+          "case_id": "m44",
+          "label": "全所陈列专架断档预警门店清单",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 2,
+          "sql_versions": 2,
+          "sql_rewrites": 1,
+          "gate_violation": false,
+          "question_s": 12.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    store_no,\n    store_name,\n    channel_l2,\n    sales_employee_no,\n    owner_person_name,\n    gap_days,\n    last_order_date,\n    sales_amount_win,\n    order_cnt_win,\n    is_lost_candidate,\n    is_lost_single_a_or_display,\n    is_dormant,\n    pile_qty\nFROM metric_store_asof\nWHERE is_display_shop = '是'\n  AND (is_lost_candidate = TRUE OR is_lost_single_a_or_display = TRUE)\nORDER BY gap_days DESC NULLS LAST, sales_amount_win DESC NULLS LAST"
+        },
+        "m43": {
+          "case_id": "m43",
+          "label": "单店全窗各系列进货箱数与销售额排行",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 14.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "SQL 未命中期望片段 /\\batlas_l4\\b/",
+            "缺少期望关键词: 经典系列",
+            "未命中期望组（任一）: 3124 / 3124.0"
+          ],
+          "last_sql": "SELECT \n    mss.atlas_l3,\n    SUM(mss.qty_win) AS total_qty_win,\n    SUM(mss.sales_amount_win) AS total_sales_amount_win\nFROM metric_store_sku mss\nJOIN store s ON mss.store_no = s.store_no\nWHERE s.sales_employee_no = '700025'\n  AND mss.store_name = '万客自选超市柳村店'\nGROUP BY mss.atlas_l3\nORDER BY total_sales_amount_win DESC NULLS LAST"
+        },
+        "m46": {
+          "case_id": "m46",
+          "label": "业代名下失客门店的全窗销售额与进货断档天数排名",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 10.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    store_no,\n    store_name,\n    sales_amount_win,\n    gap_days\nFROM metric_store_asof\nWHERE sales_employee_no = '700025'\n  AND (is_lost_candidate = TRUE OR is_lost_single_a_or_display = TRUE)\nORDER BY sales_amount_win DESC NULLS LAST, gap_days DESC NULLS LAST"
+        },
+        "m45": {
+          "case_id": "m45",
+          "label": "单店订单数、单均件数、平均进货间隔与进货断档天数",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    m.store_no,\n    m.store_name,\n    m.sales_employee_no,\n    m.owner_person_name,\n    m.order_cnt_win,\n    CASE WHEN m.order_cnt_win > 0 THEN m.qty_win / m.order_cnt_win ELSE NULL END AS avg_drop_size_qty_win,\n    m.avg_adjacent_gap_days,\n    m.gap_days\nFROM metric_store_asof m\nWHERE m.sales_employee_no = '700025'\n  AND m.store_name = '万客自选超市柳村店'"
+        },
+        "m47": {
+          "case_id": "m47",
+          "label": "单店拜访日期、打卡人与停留时长",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    ve.event_date,\n    p.person_name AS check_in_person,\n    ve.employee_no AS check_in_employee_no,\n    ve.dwell_sec\nFROM visit_event ve\nJOIN store s ON s.store_no = ve.store_no\nJOIN person p ON p.employee_no = ve.employee_no\nWHERE s.sales_employee_no = '700025'\n  AND s.store_name = '万客自选超市柳村店'\nORDER BY ve.event_date DESC, ve.event_at DESC"
+        },
+        "m48": {
+          "case_id": "m48",
+          "label": "业代名下空跑沉睡双支柱店清单",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 12.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    store_no,\n    store_name,\n    channel_l2,\n    is_display_shop,\n    is_supermarket,\n    is_high_value,\n    dormant_status,\n    visit_event_cnt,\n    sales_amount_win,\n    order_cnt_win\nFROM metric_store_asof\nWHERE sales_employee_no = '700019'\n  AND is_empty_visit_dormant = TRUE\n  AND (is_supermarket = TRUE OR is_display_shop = '是')\nORDER BY \n    CASE WHEN is_supermarket = TRUE THEN 0 ELSE 1 END,\n    store_no"
+        },
+        "m49": {
+          "case_id": "m49",
+          "label": "单店二级渠道、门店等级与是否陈列店",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 11.9,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT store_no, store_name, channel_l2, store_level, is_display_shop\nFROM metric_store_asof\nWHERE sales_employee_no = '700008'\n  AND store_name = '育才学校'"
+        },
+        "m51": {
+          "case_id": "m51",
+          "label": "业代名下空跑沉睡门店的二级渠道与进店次数",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 10.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n  store_no,\n  store_name,\n  channel_l2,\n  visit_event_cnt,\n  is_empty_visit_dormant,\n  is_unvisited_dormant\nFROM metric_store_asof\nWHERE sales_employee_no = '700029'\n  AND is_dormant = TRUE\n  AND (is_empty_visit_dormant = TRUE OR is_unvisited_dormant = TRUE)\nORDER BY visit_event_cnt DESC, store_no"
+        },
+        "m50": {
+          "case_id": "m50",
+          "label": "业代名下未拜访沉睡门店的数量与路线分布",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 12.5,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH slice AS (SELECT t_asof FROM slice_meta LIMIT 1)\nSELECT\n  rc.route_id,\n  rc.is_primary,\n  COUNT(ms.store_no) AS unvisited_dormant_store_cnt\nFROM metric_store_asof ms\nJOIN route_store rs ON rs.store_no = ms.store_no\nJOIN route_candidate rc ON rc.route_id = rs.route_id\nCROSS JOIN slice s\nWHERE ms.sales_employee_no = '700008'\n  AND ms.is_unvisited_dormant = TRUE\n  AND rc.employee_no = '700008'\n  AND rc.plan_date = s.t_asof\nGROUP BY rc.route_id, rc.is_primary\nORDER BY unvisited_dormant_store_cnt DESC"
+        },
+        "m52": {
+          "case_id": "m52",
+          "label": "单店首单日期、首单件数、激活首单SKU数与全窗销售额",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 9.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    m.store_no,\n    m.store_name,\n    m.first_order_date,\n    m.first_order_qty,\n    m.first_order_sku_cnt,\n    m.sales_amount_win\nFROM metric_store_asof m\nWHERE m.sales_employee_no = '700001'\n  AND m.store_name = '麦满仓生鲜超市'"
+        },
+        "m54": {
+          "case_id": "m54",
+          "label": "业代名下未拜访沉睡门店的二级渠道分布与门店清单",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 11.0,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH base AS (\n  SELECT\n    COALESCE(m.channel_l2, '未标注渠道') AS channel_l2,\n    m.store_no,\n    m.store_name\n  FROM metric_store_asof m\n  WHERE m.sales_employee_no = '700008'\n    AND COALESCE(m.is_unvisited_dormant, FALSE) = TRUE\n)\nSELECT\n  channel_l2,\n  COUNT(*) AS store_cnt,\n  ARRAY_AGG(store_no ORDER BY store_no) AS store_nos,\n  ARRAY_AGG(store_name ORDER BY store_no) AS store_names\nFROM base\nGROUP BY channel_l2\nORDER BY store_cnt DESC, channel_l2"
+        },
+        "m55": {
+          "case_id": "m55",
+          "label": "业代全窗订单数、单均件数与窄单率",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 8.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT person_name, employee_no, order_cnt_win, drop_size_qty_win, narrow_order_ratio_win\nFROM metric_rep_asof\nWHERE employee_no = '700016'"
+        },
+        "m56": {
+          "case_id": "m56",
+          "label": "业代名下 0 堆头双支柱活跃门店的全窗销售额排名",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 9.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "缺少期望关键词: 宏涛便利店",
+            "未命中期望组（任一）: 9975 / 9975.0"
+          ],
+          "last_sql": "SELECT store_no, store_name, sales_amount_win\nFROM metric_store_asof\nWHERE sales_employee_no = '700016'\n  AND pile_qty = 0\n  AND is_supermarket = TRUE\n  AND is_display_shop = '是'\n  AND NOT is_dormant\nORDER BY sales_amount_win DESC NULLS LAST"
+        },
+        "m53": {
+          "case_id": "m53",
+          "label": "业代名下一锤子店清单",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 18.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    store_no,\n    store_name,\n    first_order_date,\n    first_order_qty,\n    sales_amount_win\nFROM metric_store_asof\nWHERE sales_employee_no = '700001'\n  AND is_oneshot_win = TRUE\nORDER BY sales_amount_win DESC NULLS LAST"
+        },
+        "m58": {
+          "case_id": "m58",
+          "label": "全所临期预警门店的单品明细",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT\n  m.store_no,\n  m.store_name,\n  m.product_no,\n  m.dist_sku_name,\n  m.dist_spec,\n  m.atlas_l3,\n  m.dist_shelf_life,\n  m.virtual_remaining_days,\n  m.last_order_date,\n  m.days_since,\n  p.person_name AS owner_person_name,\n  store.sales_employee_no AS owner_employee_no\nFROM metric_store_sku m\nJOIN store ON m.store_no = store.store_no\nJOIN person p ON store.sales_employee_no = p.employee_no\nWHERE m.virtual_remaining_days IS NOT NULL\n  AND m.virtual_remaining_days <= 30\nORDER BY m.virtual_remaining_days ASC, m.store_no, m.product_no"
+        },
+        "m60": {
+          "case_id": "m60",
+          "label": "全所失客陈列专架店的销量排行与责任业代",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 8.6,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT COUNT(*) AS lost_display_store_cnt\nFROM metric_store_asof\nWHERE (is_lost_candidate OR is_lost_single_a_or_display)\n  AND is_display_shop = '是'"
+        },
+        "m61": {
+          "case_id": "m61",
+          "label": "全所双支柱活跃门店的有堆头、0 堆头与全窗销售额",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 9.3,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT\n  COUNT(*) FILTER (WHERE pile_qty > 0) AS has_pile_store_cnt,\n  COUNT(*) FILTER (WHERE pile_qty = 0) AS zero_pile_store_cnt,\n  SUM(sales_amount_win) AS total_sales_amount_win\nFROM metric_store_asof\nWHERE is_supermarket = TRUE OR is_display_shop = '是'"
+        },
+        "m57": {
+          "case_id": "m57",
+          "label": "单店各单品的最近一单日期、箱数、虚拟剩余保质期与双周周转需求量",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 19.2,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT \n    mss.product_no,\n    mss.dist_sku_name,\n    mss.last_order_date,\n    mss.last_order_qty,\n    mss.virtual_remaining_days,\n    mss.velocity_14d_qty AS biweekly_turnover_qty\nFROM metric_store_sku mss\nJOIN product p ON mss.product_no = p.product_no\nWHERE mss.store_name = '敬业食品商店'\n  AND EXISTS (\n      SELECT 1 FROM metric_store_asof msa \n      WHERE msa.store_no = mss.store_no \n        AND msa.sales_employee_no = '700025'\n  )\nORDER BY mss.last_order_date DESC NULLS LAST, mss.dist_sku_name"
+        },
+        "m64": {
+          "case_id": "m64",
+          "label": "全所各业代近 7 天销售额、订单数与全窗单均件数、窄单率",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 8.7,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "SELECT\n  person_name,\n  employee_no,\n  sales_amount_d7,\n  order_cnt_d7,\n  drop_size_qty_win,\n  narrow_order_ratio_win\nFROM metric_rep_asof\nORDER BY sales_amount_d7 DESC NULLS LAST"
+        },
+        "m59": {
+          "case_id": "m59",
+          "label": "全所失客商超的责任业代、销额、断档天数与路线",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 18.1,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH lost_supermarket AS (\n  SELECT\n    m.store_no,\n    m.store_name,\n    m.sales_employee_no,\n    m.owner_person_name,\n    m.sales_amount_win,\n    m.gap_days\n  FROM metric_store_asof m\n  WHERE COALESCE(m.is_supermarket, FALSE) = TRUE\n    AND (COALESCE(m.is_lost_candidate, FALSE) OR COALESCE(m.is_lost_single_a_or_display, FALSE))\n)\nSELECT\n  ls.store_no,\n  ls.store_name,\n  ls.owner_person_name AS responsible_rep_name,\n  ls.sales_employee_no AS responsible_rep_no,\n  ls.sales_amount_win,\n  ls.gap_days,\n  rc.route_id,\n  rc.employee_no AS route_employee_no,\n  p.person_name AS route_rep_name,\n  rc.is_primary\nFROM lost_supermarket ls\nLEFT JOIN route_store rs ON rs.store_no = ls.store_no\nLEFT JOIN route_candidate rc ON rc.route_id = rs.route_id\nLEFT JOIN person p ON p.employee_no = rc.employee_no\nORDER BY ls.gap_days DESC NULLS LAST, ls.sales_amount_win DESC NULLS LAST"
+        },
+        "m63": {
+          "case_id": "m63",
+          "label": "业代昨日拜访未开单门店的全窗销售额与进货断档天数",
+          "ok": true,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 13.8,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "resolve_join_closure",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [],
+          "last_sql": "WITH slice AS (SELECT t_asof FROM slice_meta),\nyesterday_visits AS (\n  SELECT DISTINCT ve.store_no\n  FROM visit_event ve\n  CROSS JOIN slice s\n  WHERE ve.employee_no = '700029'\n    AND ve.event_date = s.t_asof - INTERVAL 1 DAY\n)\nSELECT\n  msa.store_no,\n  msa.store_name,\n  msa.sales_amount_win,\n  msa.gap_days\nFROM metric_store_asof msa\nINNER JOIN yesterday_visits yv ON yv.store_no = msa.store_no\nCROSS JOIN slice s\nWHERE msa.last_order_date IS NULL OR msa.last_order_date < s.t_asof - INTERVAL 1 DAY\nORDER BY msa.gap_days DESC NULLS LAST, msa.sales_amount_win DESC"
+        },
+        "m62": {
+          "case_id": "m62",
+          "label": "全所失客门店的责任业代分布、销售额与进货断档天数",
+          "ok": false,
+          "valid_sql": true,
+          "query_duckdb_calls": 1,
+          "sql_versions": 1,
+          "sql_rewrites": 0,
+          "gate_violation": false,
+          "question_s": 19.4,
+          "called_tools": [
+            "intent_preprocess_tool",
+            "search_table_schema",
+            "get_table_schema",
+            "query_duckdb_tool",
+            "generate_brief_tool"
+          ],
+          "problems": [
+            "未命中期望组（任一）: 127166 / 127166.0 / 12.7万 / 12.72万"
+          ],
+          "last_sql": "SELECT \n    sales_employee_no,\n    owner_person_name,\n    store_no,\n    store_name,\n    sales_amount_win,\n    gap_days\nFROM metric_store_asof\nWHERE is_lost_candidate = TRUE OR is_lost_single_a_or_display = TRUE\nORDER BY sales_employee_no, gap_days DESC NULLS LAST"
+        }
+      }
+    }
+  },
+  "summaries": [
+    {
+      "model": "qwen-max",
+      "arm_key": "bare_baseline",
+      "arm_label": "Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)",
+      "ablation_flags": "no_preprocess,no_dir_weights,no_role_tag,no_neg_strip,flat_bm25,no_pre_gates",
+      "n_cases": 64,
+      "ex_pass": 46,
+      "ex_pct": 71.9,
+      "vsr_pass": 62,
+      "vsr_pct": 96.9,
+      "avg_sql_rewrites": 0.34,
+      "gate_violations": 2,
+      "gate_violation_pct": 3.1,
+      "avg_latency_s": 15.56
+    }
+  ],
+  "suite": "full",
+  "case_ids": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5",
+    "m6",
+    "m7",
+    "m8",
+    "m9",
+    "m10",
+    "m11",
+    "m12",
+    "m13",
+    "m14",
+    "m15",
+    "m16",
+    "m17",
+    "m18",
+    "m19",
+    "m20",
+    "m21",
+    "m22",
+    "m23",
+    "m24",
+    "m25",
+    "m26",
+    "m27",
+    "m28",
+    "m29",
+    "m30",
+    "m31",
+    "m32",
+    "m33",
+    "m34",
+    "m35",
+    "m36",
+    "m37",
+    "m38",
+    "m39",
+    "m40",
+    "m41",
+    "m42",
+    "m43",
+    "m44",
+    "m45",
+    "m46",
+    "m47",
+    "m48",
+    "m49",
+    "m50",
+    "m51",
+    "m52",
+    "m53",
+    "m54",
+    "m55",
+    "m56",
+    "m57",
+    "m58",
+    "m59",
+    "m60",
+    "m61",
+    "m62",
+    "m63",
+    "m64"
+  ],
+  "updated_at_utc": "2026-11-26T18:06:54.263237+00:00",
+  "provenance": {
+    "batch_eval_completed_at_utc": "2026-11-26T18:06:54.263237+00:00",
+    "provenance_saved_at_utc": "2026-11-27T06:03:21.469874+00:00",
+    "git_post_eval_commit": "3b123fb",
+    "git_head_at_save": "b0c0475",
+    "db_sha256_at_batch_eval": "aa3e73d344a879b550ec911ffb3608155807ef83e8f93b310613a28cf30eba38",
+    "db_sha256_current": "62535e772e8525e77db144dd4bed0ba4085c8772820cb39b686c4580c5622faf",
+    "agent_temperature": 0.2,
+    "agent_top_p": 0.3,
+    "briefing_model": "qwen-chat",
+    "briefing_temperature": 0.5,
+    "max_parallel_workers": 4
+  }
+}

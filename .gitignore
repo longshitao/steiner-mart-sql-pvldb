@@ -1,0 +1,32 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Temporary runtime files & private submission receipts
+*.tmp
+*.log
+*.wal
+tests/orm_mart/models/_review_stack/
+tests/orm_code_graph/models/_review_stack/
+benchmarks/outputs/
+.code-review-graph/
+.cursor/
+paper/submission/
+
+# Keep DuckDB benchmark slices tracked for repository reproducibility
+!tests/orm_mart/*.duckdb
+!tests/orm_code_graph/*.duckdb

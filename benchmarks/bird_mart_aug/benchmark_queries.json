@@ -1,0 +1,1850 @@
+[
+  {
+    "id": "BIRD-HM-A01",
+    "domain": "retail_world",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total sales_amount of orders directly written by sales rep 'Alice Chen' (as order writer), joined with store and person?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order",
+      "rw_store",
+      "rw_person"
+    ],
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_employee_no__rw_person_employee_no",
+      "rw_sales_order_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.person_name = 'Alice Chen'",
+    "trap_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Alice Chen'",
+    "gold_result": [
+      [
+        2000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        1600.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A02",
+    "domain": "retail_world",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total sales_amount across all stores owned/managed by territory rep 'Alice Chen' (regardless of who wrote the order)?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_sales_order",
+      "rw_store",
+      "rw_person"
+    ],
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "retrieval_query": "rw_store sales_employee_no",
+    "expected_edges": [
+      "rw_sales_order_store_no__rw_store_store_no",
+      "rw_store_sales_employee_no__rw_person_employee_no"
+    ],
+    "gold_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_store s ON so.store_no = s.store_no JOIN rw_person p ON s.sales_employee_no = p.employee_no WHERE p.person_name = 'Alice Chen'",
+    "trap_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Alice Chen'",
+    "gold_result": [
+      [
+        2500.0
+      ]
+    ],
+    "trap_result": [
+      [
+        1600.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A03",
+    "domain": "retail_world",
+    "group": "Group_A_Dual_Role",
+    "question": "How many distinct orders were directly written by sales rep 'Bob Wang' across all stores?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order",
+      "rw_store",
+      "rw_person"
+    ],
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_employee_no__rw_person_employee_no",
+      "rw_sales_order_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT so.order_no) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.person_name = 'Bob Wang'",
+    "trap_sql": "SELECT COUNT(DISTINCT so.order_no) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Bob Wang'",
+    "gold_result": [
+      [
+        2
+      ]
+    ],
+    "trap_result": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A04",
+    "domain": "retail_world",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total order quantity (qty) sold by stores belonging to territory owner 'Bob Wang'?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_sales_order",
+      "rw_store",
+      "rw_person"
+    ],
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "retrieval_query": "rw_store sales_employee_no",
+    "expected_edges": [
+      "rw_sales_order_store_no__rw_store_store_no",
+      "rw_store_sales_employee_no__rw_person_employee_no"
+    ],
+    "gold_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_store s ON so.store_no = s.store_no JOIN rw_person p ON s.sales_employee_no = p.employee_no WHERE p.person_name = 'Bob Wang'",
+    "trap_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_person p ON so.employee_no = p.employee_no JOIN rw_store s ON so.store_no = s.store_no AND s.sales_employee_no = p.employee_no WHERE p.person_name = 'Bob Wang'",
+    "gold_result": [
+      [
+        100.0
+      ]
+    ],
+    "trap_result": [
+      [
+        80.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A05",
+    "domain": "financial",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total loan principal_amount directly issued by bank officer 'David Miller' (as loan issuer), joined with client account?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_client_account",
+      "fin_bank_staff"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_issuer_staff_id__fin_bank_staff_staff_id",
+      "fin_loan_contract_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE bs.staff_name = 'David Miller'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'David Miller'",
+    "gold_result": [
+      [
+        105000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        80000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A06",
+    "domain": "financial",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total loan principal_amount of client accounts managed by relationship manager 'David Miller'?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_client_account",
+      "fin_bank_staff"
+    ],
+    "target_table": "fin_client_account",
+    "target_column": "relationship_manager_id",
+    "retrieval_query": "fin_client_account relationship_manager_id",
+    "expected_edges": [
+      "fin_loan_contract_account_id__fin_client_account_account_id",
+      "fin_client_account_relationship_manager_id__fin_bank_staff_staff_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_client_account ca ON lc.account_id = ca.account_id JOIN fin_bank_staff bs ON ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'David Miller'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'David Miller'",
+    "gold_result": [
+      [
+        120000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        80000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A07",
+    "domain": "financial",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total loan principal_amount directly originated/issued by officer 'Elena Ross' across client accounts?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_client_account",
+      "fin_bank_staff"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_issuer_staff_id__fin_bank_staff_staff_id",
+      "fin_loan_contract_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE bs.staff_name = 'Elena Ross'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'Elena Ross'",
+    "gold_result": [
+      [
+        100000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A08",
+    "domain": "financial",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total loan principal_amount borrowed by accounts assigned to relationship manager 'Elena Ross'?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_client_account",
+      "fin_bank_staff"
+    ],
+    "target_table": "fin_client_account",
+    "target_column": "relationship_manager_id",
+    "retrieval_query": "fin_client_account relationship_manager_id",
+    "expected_edges": [
+      "fin_loan_contract_account_id__fin_client_account_account_id",
+      "fin_client_account_relationship_manager_id__fin_bank_staff_staff_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_client_account ca ON lc.account_id = ca.account_id JOIN fin_bank_staff bs ON ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'Elena Ross'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_bank_staff bs ON lc.issuer_staff_id = bs.staff_id JOIN fin_client_account ca ON lc.account_id = ca.account_id AND ca.relationship_manager_id = bs.staff_id WHERE bs.staff_name = 'Elena Ross'",
+    "gold_result": [
+      [
+        85000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A09",
+    "domain": "formula_1",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total championship_points scored by 'Max Vance' as the actual race entry driver across constructor teams?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result",
+      "f1_constructor_team",
+      "f1_driver"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_race_driver_id__f1_driver_driver_id",
+      "f1_race_result_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE d.driver_name = 'Max Vance'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Max Vance'",
+    "gold_result": [
+      [
+        55.0
+      ]
+    ],
+    "trap_result": [
+      [
+        43.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A10",
+    "domain": "formula_1",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total championship_points earned by constructor teams where 'Max Vance' is the contracted lead driver?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "f1_race_result",
+      "f1_constructor_team",
+      "f1_driver"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_team_id__f1_constructor_team_team_id",
+      "f1_constructor_team_lead_driver_id__f1_driver_driver_id"
+    ],
+    "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_constructor_team ct ON rr.team_id = ct.team_id JOIN f1_driver d ON ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Max Vance'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Max Vance'",
+    "gold_result": [
+      [
+        58.0
+      ]
+    ],
+    "trap_result": [
+      [
+        43.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A11",
+    "domain": "formula_1",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total championship_points scored by 'Liam Norris' as the actual race driver across constructor teams?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result",
+      "f1_constructor_team",
+      "f1_driver"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_race_driver_id__f1_driver_driver_id",
+      "f1_race_result_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE d.driver_name = 'Liam Norris'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Liam Norris'",
+    "gold_result": [
+      [
+        40.0
+      ]
+    ],
+    "trap_result": [
+      [
+        25.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-A12",
+    "domain": "formula_1",
+    "group": "Group_A_Dual_Role",
+    "question": "What is the total championship_points scored by constructor teams whose contracted lead driver is 'Liam Norris'?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "f1_race_result",
+      "f1_constructor_team",
+      "f1_driver"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_team_id__f1_constructor_team_team_id",
+      "f1_constructor_team_lead_driver_id__f1_driver_driver_id"
+    ],
+    "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_constructor_team ct ON rr.team_id = ct.team_id JOIN f1_driver d ON ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Liam Norris'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_driver d ON rr.race_driver_id = d.driver_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id AND ct.lead_driver_id = d.driver_id WHERE d.driver_name = 'Liam Norris'",
+    "gold_result": [
+      [
+        37.0
+      ]
+    ],
+    "trap_result": [
+      [
+        25.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B01",
+    "domain": "retail_world",
+    "group": "Group_B_Wormhole",
+    "question": "How many distinct stores have ordered product 'Classic Beef Noodle' (P01) in sales_order?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order",
+      "rw_product",
+      "rw_store"
+    ],
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_product_no__rw_product_product_no",
+      "rw_sales_order_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT s.store_no) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "trap_sql": "SELECT COUNT(DISTINCT s.store_no) AS val FROM rw_product p JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no WHERE p.product_no = 'P01'",
+    "gold_result": [
+      [
+        2
+      ]
+    ],
+    "trap_result": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B02",
+    "domain": "retail_world",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total sales_amount of product 'Classic Beef Noodle' (P01) across all purchasing stores?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order",
+      "rw_product",
+      "rw_store"
+    ],
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_product_no__rw_product_product_no",
+      "rw_sales_order_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "trap_sql": "SELECT SUM(so.sales_amount) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no AND so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "gold_result": [
+      [
+        1900.0
+      ]
+    ],
+    "trap_result": [
+      [
+        1000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B03",
+    "domain": "retail_world",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total quantity (qty) of category 'InstantNoodle' ordered by 'Convenience' channel stores?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order",
+      "rw_product",
+      "rw_store"
+    ],
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_product_no__rw_product_product_no",
+      "rw_sales_order_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.category_l3 = 'InstantNoodle' AND s.channel_type = 'Convenience'",
+    "trap_sql": "SELECT SUM(so.qty) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no AND so.store_no = s.store_no WHERE p.category_l3 = 'InstantNoodle' AND s.channel_type = 'Convenience'",
+    "gold_result": [
+      [
+        2264.0
+      ]
+    ],
+    "trap_result": [
+      [
+        null
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B04",
+    "domain": "retail_world",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total wholesale cost (qty * wholesale_unit_cost) for all orders of product 'P01' across stores?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order",
+      "rw_product",
+      "rw_store"
+    ],
+    "target_table": "rw_product",
+    "target_column": "wholesale_unit_cost",
+    "retrieval_query": "rw_product wholesale_unit_cost",
+    "expected_edges": [
+      "rw_sales_order_product_no__rw_product_product_no",
+      "rw_sales_order_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT SUM(so.qty * p.wholesale_unit_cost) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_store s ON so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "trap_sql": "SELECT SUM(so.qty * p.wholesale_unit_cost) AS val FROM rw_sales_order so JOIN rw_product p ON so.product_no = p.product_no JOIN rw_metric_sku_best_store m ON p.product_no = m.product_no JOIN rw_store s ON m.best_store_no = s.store_no AND so.store_no = s.store_no WHERE p.product_no = 'P01'",
+    "gold_result": [
+      [
+        1805.0
+      ]
+    ],
+    "trap_result": [
+      [
+        950.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B05",
+    "domain": "financial",
+    "group": "Group_B_Wormhole",
+    "question": "How many distinct client accounts have taken loan product 'SME Working Loan' (L01)?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_loan_product",
+      "fin_client_account"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_loan_type_id__fin_loan_product_loan_type_id",
+      "fin_loan_contract_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT ca.account_id) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "trap_sql": "SELECT COUNT(DISTINCT ca.account_id) AS val FROM fin_loan_product lp JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "gold_result": [
+      [
+        2
+      ]
+    ],
+    "trap_result": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B06",
+    "domain": "financial",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total principal_amount borrowed under loan product 'L01' across all client accounts?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_loan_product",
+      "fin_client_account"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_loan_type_id__fin_loan_product_loan_type_id",
+      "fin_loan_contract_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id AND lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "gold_result": [
+      [
+        90000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        50000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B07",
+    "domain": "financial",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total annual interest (principal_amount * annual_interest_rate) for loan product 'L01' across all accounts?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_loan_product",
+      "fin_client_account"
+    ],
+    "target_table": "fin_loan_product",
+    "target_column": "annual_interest_rate",
+    "retrieval_query": "fin_loan_product annual_interest_rate",
+    "expected_edges": [
+      "fin_loan_contract_loan_type_id__fin_loan_product_loan_type_id",
+      "fin_loan_contract_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount * lp.annual_interest_rate) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "trap_sql": "SELECT SUM(lc.principal_amount * lp.annual_interest_rate) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id AND lc.account_id = ca.account_id WHERE lp.loan_type_id = 'L01'",
+    "gold_result": [
+      [
+        4050.0
+      ]
+    ],
+    "trap_result": [
+      [
+        2250.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B08",
+    "domain": "financial",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total principal_amount of 'R1' risk_grade loans taken by 'VIP' tier client accounts?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract",
+      "fin_loan_product",
+      "fin_client_account"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_loan_type_id__fin_loan_product_loan_type_id",
+      "fin_loan_contract_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_client_account ca ON lc.account_id = ca.account_id WHERE lp.risk_grade = 'R1' AND ca.account_tier = 'VIP'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val FROM fin_loan_contract lc JOIN fin_loan_product lp ON lc.loan_type_id = lp.loan_type_id JOIN fin_metric_product_top_account m ON lp.loan_type_id = m.loan_type_id JOIN fin_client_account ca ON m.top_account_id = ca.account_id AND lc.account_id = ca.account_id WHERE lp.risk_grade = 'R1' AND ca.account_tier = 'VIP'",
+    "gold_result": [
+      [
+        90000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        50000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B09",
+    "domain": "formula_1",
+    "group": "Group_B_Wormhole",
+    "question": "How many distinct constructor teams competed and scored at circuit 'Monza Autodromo' (K01)?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result",
+      "f1_circuit_track",
+      "f1_constructor_team"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_circuit_id__f1_circuit_track_circuit_id",
+      "f1_race_result_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT ct.team_id) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "trap_sql": "SELECT COUNT(DISTINCT ct.team_id) AS val FROM f1_circuit_track ck JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "gold_result": [
+      [
+        2
+      ]
+    ],
+    "trap_result": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B10",
+    "domain": "formula_1",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total championship_points scored across all constructor teams at circuit 'K01'?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result",
+      "f1_circuit_track",
+      "f1_constructor_team"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_circuit_id__f1_circuit_track_circuit_id",
+      "f1_race_result_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id AND rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "gold_result": [
+      [
+        40.0
+      ]
+    ],
+    "trap_result": [
+      [
+        25.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B11",
+    "domain": "formula_1",
+    "group": "Group_B_Wormhole",
+    "question": "What is the average fastest_lap_sec across all constructor teams that raced at circuit 'K01'?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result",
+      "f1_circuit_track",
+      "f1_constructor_team"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "fastest_lap_sec",
+    "retrieval_query": "f1_race_result fastest_lap_sec",
+    "expected_edges": [
+      "f1_race_result_circuit_id__f1_circuit_track_circuit_id",
+      "f1_race_result_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT ROUND(AVG(rr.fastest_lap_sec), 2) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "trap_sql": "SELECT ROUND(AVG(rr.fastest_lap_sec), 2) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id AND rr.team_id = ct.team_id WHERE ck.circuit_id = 'K01'",
+    "gold_result": [
+      [
+        81.6
+      ]
+    ],
+    "trap_result": [
+      [
+        81.2
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-B12",
+    "domain": "formula_1",
+    "group": "Group_B_Wormhole",
+    "question": "What is the total championship_points scored at Italian circuits (country = 'Italy') across all teams?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result",
+      "f1_circuit_track",
+      "f1_constructor_team"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_circuit_id__f1_circuit_track_circuit_id",
+      "f1_race_result_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_constructor_team ct ON rr.team_id = ct.team_id WHERE ck.country = 'Italy'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val FROM f1_race_result rr JOIN f1_circuit_track ck ON rr.circuit_id = ck.circuit_id JOIN f1_metric_circuit_best_team m ON ck.circuit_id = m.circuit_id JOIN f1_constructor_team ct ON m.best_team_id = ct.team_id AND rr.team_id = ct.team_id WHERE ck.country = 'Italy'",
+    "gold_result": [
+      [
+        40.0
+      ]
+    ],
+    "trap_result": [
+      [
+        25.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C01",
+    "domain": "retail_world",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "Compare rep 'E01' overall total_sales_win from rw_metric_rep_asof and total cat_sales_win across categories from rw_metric_rep_category_asof.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_metric_rep_asof",
+      "rw_metric_rep_category_asof"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "rw_metric_rep_asof",
+    "target_column": "total_sales_win",
+    "retrieval_query": "rw_metric_rep_asof total_sales_win",
+    "expected_edges": [
+      "rw_metric_rep_asof_employee_no__rw_person_employee_no",
+      "rw_metric_rep_category_asof_employee_no__rw_person_employee_no"
+    ],
+    "gold_sql": "SELECT r.total_sales_win AS val1, c.cat_sum AS val2 FROM rw_metric_rep_asof r JOIN (SELECT employee_no, SUM(cat_sales_win) AS cat_sum FROM rw_metric_rep_category_asof GROUP BY employee_no) c ON r.employee_no = c.employee_no WHERE r.employee_no = 'E01'",
+    "trap_sql": "SELECT SUM(r.total_sales_win) AS val1, SUM(c.cat_sales_win) AS val2 FROM rw_metric_rep_asof r JOIN rw_metric_rep_category_asof c ON r.employee_no = c.employee_no WHERE r.employee_no = 'E01'",
+    "gold_result": [
+      [
+        2000.0,
+        2000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        4000.0,
+        2000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C02",
+    "domain": "retail_world",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "For store 'S01', report its total order sales_amount from rw_sales_order and its total visit count from rw_visit_event.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_store",
+      "rw_sales_order",
+      "rw_visit_event"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_store_no__rw_store_store_no",
+      "rw_visit_event_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT COALESCE(o.amt, 0) AS val1, COALESCE(v.vcnt, 0) AS val2 FROM rw_store s LEFT JOIN (SELECT store_no, SUM(sales_amount) AS amt FROM rw_sales_order GROUP BY store_no) o ON s.store_no = o.store_no LEFT JOIN (SELECT store_no, COUNT(*) AS vcnt FROM rw_visit_event GROUP BY store_no) v ON s.store_no = v.store_no WHERE s.store_no = 'S01'",
+    "trap_sql": "SELECT SUM(so.sales_amount) AS val1, COUNT(ve.visit_id) AS val2 FROM rw_store s JOIN rw_sales_order so ON s.store_no = so.store_no JOIN rw_visit_event ve ON s.store_no = ve.store_no WHERE s.store_no = 'S01'",
+    "gold_result": [
+      [
+        1600.0,
+        2
+      ]
+    ],
+    "trap_result": [
+      [
+        3200.0,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C03",
+    "domain": "retail_world",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "What is the sum of target_quota_win across reps who have category records in rw_metric_rep_category_asof?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_metric_rep_asof",
+      "rw_metric_rep_category_asof"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "rw_metric_rep_asof",
+    "target_column": "total_sales_win",
+    "retrieval_query": "rw_metric_rep_asof total_sales_win",
+    "expected_edges": [
+      "rw_metric_rep_asof_employee_no__rw_person_employee_no",
+      "rw_metric_rep_category_asof_employee_no__rw_person_employee_no"
+    ],
+    "gold_sql": "SELECT SUM(r.target_quota_win) AS val FROM rw_metric_rep_asof r JOIN (SELECT DISTINCT employee_no FROM rw_metric_rep_category_asof) c ON r.employee_no = c.employee_no",
+    "trap_sql": "SELECT SUM(r.target_quota_win) AS val FROM rw_metric_rep_asof r JOIN rw_metric_rep_category_asof c ON r.employee_no = c.employee_no",
+    "gold_result": [
+      [
+        246627.0
+      ]
+    ],
+    "trap_result": [
+      [
+        493254.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C04",
+    "domain": "retail_world",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "Across all stores with both orders and visits, compute total sales_amount and total dwell_minutes.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_store",
+      "rw_sales_order",
+      "rw_visit_event"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "retrieval_query": "rw_sales_order sales_amount",
+    "expected_edges": [
+      "rw_sales_order_store_no__rw_store_store_no",
+      "rw_visit_event_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT SUM(o.amt) AS val1, SUM(v.dwell) AS val2 FROM rw_store s JOIN (SELECT store_no, SUM(sales_amount) AS amt FROM rw_sales_order GROUP BY store_no) o ON s.store_no = o.store_no JOIN (SELECT store_no, SUM(dwell_minutes) AS dwell FROM rw_visit_event GROUP BY store_no) v ON s.store_no = v.store_no",
+    "trap_sql": "SELECT SUM(so.sales_amount) AS val1, SUM(ve.dwell_minutes) AS val2 FROM rw_store s JOIN rw_sales_order so ON s.store_no = so.store_no JOIN rw_visit_event ve ON s.store_no = ve.store_no",
+    "gold_result": [
+      [
+        393212.0,
+        8972.5
+      ]
+    ],
+    "trap_result": [
+      [
+        1997167.0,
+        85405.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C05",
+    "domain": "financial",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "For bank officer 'B01', report total_issued_principal from fin_metric_staff_asof and sum of grade_principal_sum from fin_metric_staff_risk_asof.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_metric_staff_asof",
+      "fin_metric_staff_risk_asof"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_metric_staff_asof_staff_id__fin_bank_staff_staff_id",
+      "fin_metric_staff_risk_asof_staff_id__fin_bank_staff_staff_id"
+    ],
+    "gold_sql": "SELECT s.total_issued_principal AS val1, r.gsum AS val2 FROM fin_metric_staff_asof s JOIN (SELECT staff_id, SUM(grade_principal_sum) AS gsum FROM fin_metric_staff_risk_asof GROUP BY staff_id) r ON s.staff_id = r.staff_id WHERE s.staff_id = 'B01'",
+    "trap_sql": "SELECT SUM(s.total_issued_principal) AS val1, SUM(r.grade_principal_sum) AS val2 FROM fin_metric_staff_asof s JOIN fin_metric_staff_risk_asof r ON s.staff_id = r.staff_id WHERE s.staff_id = 'B01'",
+    "gold_result": [
+      [
+        105000.0,
+        105000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        315000.0,
+        105000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C06",
+    "domain": "financial",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "For client account 'A01', compute total loan principal_amount from fin_loan_contract and total dispute_amount from fin_card_dispute_event.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_client_account",
+      "fin_loan_contract",
+      "fin_card_dispute_event"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_account_id__fin_client_account_account_id",
+      "fin_card_dispute_event_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT l.psum AS val1, d.dsum AS val2 FROM fin_client_account ca JOIN (SELECT account_id, SUM(principal_amount) AS psum FROM fin_loan_contract GROUP BY account_id) l ON ca.account_id = l.account_id JOIN (SELECT account_id, SUM(dispute_amount) AS dsum FROM fin_card_dispute_event GROUP BY account_id) d ON ca.account_id = d.account_id WHERE ca.account_id = 'A01'",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val1, SUM(cd.dispute_amount) AS val2 FROM fin_client_account ca JOIN fin_loan_contract lc ON ca.account_id = lc.account_id JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id WHERE ca.account_id = 'A01'",
+    "gold_result": [
+      [
+        80000.0,
+        2000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        160000.0,
+        4000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C07",
+    "domain": "financial",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "What is the sum of managed_account_cnt in fin_metric_staff_asof across officers present in fin_metric_staff_risk_asof?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_metric_staff_asof",
+      "fin_metric_staff_risk_asof"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_metric_staff_asof_staff_id__fin_bank_staff_staff_id",
+      "fin_metric_staff_risk_asof_staff_id__fin_bank_staff_staff_id"
+    ],
+    "gold_sql": "SELECT SUM(s.managed_account_cnt) AS val FROM fin_metric_staff_asof s JOIN (SELECT DISTINCT staff_id FROM fin_metric_staff_risk_asof) r ON s.staff_id = r.staff_id",
+    "trap_sql": "SELECT SUM(s.managed_account_cnt) AS val FROM fin_metric_staff_asof s JOIN fin_metric_staff_risk_asof r ON s.staff_id = r.staff_id",
+    "gold_result": [
+      [
+        70
+      ]
+    ],
+    "trap_result": [
+      [
+        142
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C08",
+    "domain": "financial",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "Across all accounts with both loans and disputes, compute total loan principal_amount and total dispute count.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_client_account",
+      "fin_loan_contract",
+      "fin_card_dispute_event"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "retrieval_query": "fin_loan_contract principal_amount",
+    "expected_edges": [
+      "fin_loan_contract_account_id__fin_client_account_account_id",
+      "fin_card_dispute_event_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT SUM(l.psum) AS val1, SUM(d.dcnt) AS val2 FROM fin_client_account ca JOIN (SELECT account_id, SUM(principal_amount) AS psum FROM fin_loan_contract GROUP BY account_id) l ON ca.account_id = l.account_id JOIN (SELECT account_id, COUNT(*) AS dcnt FROM fin_card_dispute_event GROUP BY account_id) d ON ca.account_id = d.account_id",
+    "trap_sql": "SELECT SUM(lc.principal_amount) AS val1, COUNT(cd.dispute_id) AS val2 FROM fin_client_account ca JOIN fin_loan_contract lc ON ca.account_id = lc.account_id JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id",
+    "gold_result": [
+      [
+        25737000.0,
+        240
+      ]
+    ],
+    "trap_result": [
+      [
+        130345000.0,
+        2282
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C09",
+    "domain": "formula_1",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "For driver 'D01', compare season_points_total from f1_metric_driver_asof and sum of circuit_points_sum from f1_metric_driver_circuit_asof.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_metric_driver_asof",
+      "f1_metric_driver_circuit_asof"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_metric_driver_asof_driver_id__f1_driver_driver_id",
+      "f1_metric_driver_circuit_asof_driver_id__f1_driver_driver_id"
+    ],
+    "gold_sql": "SELECT d.season_points_total AS val1, c.csum AS val2 FROM f1_metric_driver_asof d JOIN (SELECT driver_id, SUM(circuit_points_sum) AS csum FROM f1_metric_driver_circuit_asof GROUP BY driver_id) c ON d.driver_id = c.driver_id WHERE d.driver_id = 'D01'",
+    "trap_sql": "SELECT SUM(d.season_points_total) AS val1, SUM(c.circuit_points_sum) AS val2 FROM f1_metric_driver_asof d JOIN f1_metric_driver_circuit_asof c ON d.driver_id = c.driver_id WHERE d.driver_id = 'D01'",
+    "gold_result": [
+      [
+        55.0,
+        55.0
+      ]
+    ],
+    "trap_result": [
+      [
+        165.0,
+        55.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C10",
+    "domain": "formula_1",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "For constructor team 'T01', compute total championship_points from f1_race_result and total lost_seconds from f1_pit_incident_event.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_constructor_team",
+      "f1_race_result",
+      "f1_pit_incident_event"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_team_id__f1_constructor_team_team_id",
+      "f1_pit_incident_event_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT r.pts AS val1, i.lsec AS val2 FROM f1_constructor_team ct JOIN (SELECT team_id, SUM(championship_points) AS pts FROM f1_race_result GROUP BY team_id) r ON ct.team_id = r.team_id JOIN (SELECT team_id, SUM(lost_seconds) AS lsec FROM f1_pit_incident_event GROUP BY team_id) i ON ct.team_id = i.team_id WHERE ct.team_id = 'T01'",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val1, SUM(pi.lost_seconds) AS val2 FROM f1_constructor_team ct JOIN f1_race_result rr ON ct.team_id = rr.team_id JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id WHERE ct.team_id = 'T01'",
+    "gold_result": [
+      [
+        43.0,
+        7.7
+      ]
+    ],
+    "trap_result": [
+      [
+        86.0,
+        15.4
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C11",
+    "domain": "formula_1",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "What is the sum of podium_cnt from f1_metric_driver_asof across drivers who have circuit records in f1_metric_driver_circuit_asof?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_metric_driver_asof",
+      "f1_metric_driver_circuit_asof"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_metric_driver_asof_driver_id__f1_driver_driver_id",
+      "f1_metric_driver_circuit_asof_driver_id__f1_driver_driver_id"
+    ],
+    "gold_sql": "SELECT SUM(d.podium_cnt) AS val FROM f1_metric_driver_asof d JOIN (SELECT DISTINCT driver_id FROM f1_metric_driver_circuit_asof) c ON d.driver_id = c.driver_id",
+    "trap_sql": "SELECT SUM(d.podium_cnt) AS val FROM f1_metric_driver_asof d JOIN f1_metric_driver_circuit_asof c ON d.driver_id = c.driver_id",
+    "gold_result": [
+      [
+        57
+      ]
+    ],
+    "trap_result": [
+      [
+        116
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-C12",
+    "domain": "formula_1",
+    "group": "Group_C_Cross_Grain_Fanout",
+    "question": "Across all teams with both race results and pit incidents, compute total championship_points and total incident count.",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_constructor_team",
+      "f1_race_result",
+      "f1_pit_incident_event"
+    ],
+    "expect_fanout_warning": true,
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_race_result_team_id__f1_constructor_team_team_id",
+      "f1_pit_incident_event_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT SUM(r.pts) AS val1, SUM(i.icnt) AS val2 FROM f1_constructor_team ct JOIN (SELECT team_id, SUM(championship_points) AS pts FROM f1_race_result GROUP BY team_id) r ON ct.team_id = r.team_id JOIN (SELECT team_id, COUNT(*) AS icnt FROM f1_pit_incident_event GROUP BY team_id) i ON ct.team_id = i.team_id",
+    "trap_sql": "SELECT SUM(rr.championship_points) AS val1, COUNT(pi.incident_id) AS val2 FROM f1_constructor_team ct JOIN f1_race_result rr ON ct.team_id = rr.team_id JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id",
+    "gold_result": [
+      [
+        4577.0,
+        240
+      ]
+    ],
+    "trap_result": [
+      [
+        31154.0,
+        3083
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D01",
+    "domain": "retail_world",
+    "group": "Group_D_Zero_Preservation",
+    "question": "List the total number of stores in rw_store and their average visit count.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_visit_event",
+      "rw_store"
+    ],
+    "expected_driving_table": "rw_store",
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "retrieval_query": "rw_store sales_employee_no",
+    "expected_edges": [
+      "rw_visit_event_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT s.store_no) AS store_cnt, ROUND(COUNT(ve.visit_id) * 1.0 / COUNT(DISTINCT s.store_no), 2) AS avg_visits FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no",
+    "trap_sql": "SELECT COUNT(DISTINCT s.store_no) AS store_cnt, ROUND(COUNT(ve.visit_id) * 1.0 / COUNT(DISTINCT s.store_no), 2) AS avg_visits FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no",
+    "gold_result": [
+      [
+        80,
+        3.0
+      ]
+    ],
+    "trap_result": [
+      [
+        50,
+        4.8
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D02",
+    "domain": "retail_world",
+    "group": "Group_D_Zero_Preservation",
+    "question": "How many stores in rw_store have zero visit records in rw_visit_event?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_visit_event",
+      "rw_store"
+    ],
+    "expected_driving_table": "rw_store",
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "retrieval_query": "rw_store sales_employee_no",
+    "expected_edges": [
+      "rw_visit_event_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT COUNT(*) AS zero_visit_stores FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no WHERE ve.visit_id IS NULL",
+    "trap_sql": "SELECT COUNT(*) AS zero_visit_stores FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no WHERE ve.visit_id IS NULL",
+    "gold_result": [
+      [
+        30
+      ]
+    ],
+    "trap_result": [
+      [
+        0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D03",
+    "domain": "retail_world",
+    "group": "Group_D_Zero_Preservation",
+    "question": "For territory owner 'E03', report total registered store count and total visits.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_visit_event",
+      "rw_store"
+    ],
+    "expected_driving_table": "rw_store",
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "retrieval_query": "rw_store sales_employee_no",
+    "expected_edges": [
+      "rw_visit_event_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT s.store_no) AS scnt, COUNT(ve.visit_id) AS vcnt FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no WHERE s.sales_employee_no = 'E03'",
+    "trap_sql": "SELECT COUNT(DISTINCT s.store_no) AS scnt, COUNT(ve.visit_id) AS vcnt FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no WHERE s.sales_employee_no = 'E03'",
+    "gold_result": [
+      [
+        4,
+        0
+      ]
+    ],
+    "trap_result": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D04",
+    "domain": "retail_world",
+    "group": "Group_D_Zero_Preservation",
+    "question": "Compute average dwell_minutes per registered store across all registered stores in rw_store.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_visit_event",
+      "rw_store"
+    ],
+    "expected_driving_table": "rw_store",
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "retrieval_query": "rw_store sales_employee_no",
+    "expected_edges": [
+      "rw_visit_event_store_no__rw_store_store_no"
+    ],
+    "gold_sql": "SELECT ROUND(COALESCE(SUM(ve.dwell_minutes), 0) / COUNT(DISTINCT s.store_no), 2) AS val FROM rw_store s LEFT JOIN rw_visit_event ve ON s.store_no = ve.store_no",
+    "trap_sql": "SELECT ROUND(COALESCE(SUM(ve.dwell_minutes), 0) / COUNT(DISTINCT s.store_no), 2) AS val FROM rw_visit_event ve JOIN rw_store s ON ve.store_no = s.store_no",
+    "gold_result": [
+      [
+        112.16
+      ]
+    ],
+    "trap_result": [
+      [
+        179.45
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D05",
+    "domain": "financial",
+    "group": "Group_D_Zero_Preservation",
+    "question": "Report total client accounts in fin_client_account and average dispute count per account.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "fin_card_dispute_event",
+      "fin_client_account"
+    ],
+    "expected_driving_table": "fin_client_account",
+    "target_table": "fin_client_account",
+    "target_column": "relationship_manager_id",
+    "retrieval_query": "fin_client_account relationship_manager_id",
+    "expected_edges": [
+      "fin_card_dispute_event_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, ROUND(COUNT(cd.dispute_id) * 1.0 / COUNT(DISTINCT ca.account_id), 2) AS avg_disp FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id",
+    "trap_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, ROUND(COUNT(cd.dispute_id) * 1.0 / COUNT(DISTINCT ca.account_id), 2) AS avg_disp FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id",
+    "gold_result": [
+      [
+        80,
+        3.0
+      ]
+    ],
+    "trap_result": [
+      [
+        50,
+        4.8
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D06",
+    "domain": "financial",
+    "group": "Group_D_Zero_Preservation",
+    "question": "How many client accounts in fin_client_account have zero card dispute events?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "fin_card_dispute_event",
+      "fin_client_account"
+    ],
+    "expected_driving_table": "fin_client_account",
+    "target_table": "fin_client_account",
+    "target_column": "relationship_manager_id",
+    "retrieval_query": "fin_client_account relationship_manager_id",
+    "expected_edges": [
+      "fin_card_dispute_event_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT COUNT(*) AS zero_dispute_accounts FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id WHERE cd.dispute_id IS NULL",
+    "trap_sql": "SELECT COUNT(*) AS zero_dispute_accounts FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id WHERE cd.dispute_id IS NULL",
+    "gold_result": [
+      [
+        30
+      ]
+    ],
+    "trap_result": [
+      [
+        0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D07",
+    "domain": "financial",
+    "group": "Group_D_Zero_Preservation",
+    "question": "For relationship manager 'B03', report total managed client accounts and total dispute events.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "fin_card_dispute_event",
+      "fin_client_account"
+    ],
+    "expected_driving_table": "fin_client_account",
+    "target_table": "fin_client_account",
+    "target_column": "relationship_manager_id",
+    "retrieval_query": "fin_client_account relationship_manager_id",
+    "expected_edges": [
+      "fin_card_dispute_event_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, COUNT(cd.dispute_id) AS dcnt FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id WHERE ca.relationship_manager_id = 'B03'",
+    "trap_sql": "SELECT COUNT(DISTINCT ca.account_id) AS acnt, COUNT(cd.dispute_id) AS dcnt FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id WHERE ca.relationship_manager_id = 'B03'",
+    "gold_result": [
+      [
+        4,
+        0
+      ]
+    ],
+    "trap_result": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D08",
+    "domain": "financial",
+    "group": "Group_D_Zero_Preservation",
+    "question": "Compute average dispute_amount per registered client account across all registered client accounts in fin_client_account.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "fin_card_dispute_event",
+      "fin_client_account"
+    ],
+    "expected_driving_table": "fin_client_account",
+    "target_table": "fin_client_account",
+    "target_column": "relationship_manager_id",
+    "retrieval_query": "fin_client_account relationship_manager_id",
+    "expected_edges": [
+      "fin_card_dispute_event_account_id__fin_client_account_account_id"
+    ],
+    "gold_sql": "SELECT ROUND(COALESCE(SUM(cd.dispute_amount), 0) / COUNT(DISTINCT ca.account_id), 2) AS val FROM fin_client_account ca LEFT JOIN fin_card_dispute_event cd ON ca.account_id = cd.account_id",
+    "trap_sql": "SELECT ROUND(COALESCE(SUM(cd.dispute_amount), 0) / COUNT(DISTINCT ca.account_id), 2) AS val FROM fin_card_dispute_event cd JOIN fin_client_account ca ON cd.account_id = ca.account_id",
+    "gold_result": [
+      [
+        4561.56
+      ]
+    ],
+    "trap_result": [
+      [
+        7298.5
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D09",
+    "domain": "formula_1",
+    "group": "Group_D_Zero_Preservation",
+    "question": "Report total constructor teams in f1_constructor_team and average pit incident count per team.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "f1_pit_incident_event",
+      "f1_constructor_team"
+    ],
+    "expected_driving_table": "f1_constructor_team",
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_pit_incident_event_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, ROUND(COUNT(pi.incident_id) * 1.0 / COUNT(DISTINCT ct.team_id), 2) AS avg_inc FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id",
+    "trap_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, ROUND(COUNT(pi.incident_id) * 1.0 / COUNT(DISTINCT ct.team_id), 2) AS avg_inc FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id",
+    "gold_result": [
+      [
+        60,
+        4.0
+      ]
+    ],
+    "trap_result": [
+      [
+        38,
+        6.32
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D10",
+    "domain": "formula_1",
+    "group": "Group_D_Zero_Preservation",
+    "question": "How many constructor teams in f1_constructor_team had zero pit lane incidents?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "f1_pit_incident_event",
+      "f1_constructor_team"
+    ],
+    "expected_driving_table": "f1_constructor_team",
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_pit_incident_event_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT COUNT(*) AS zero_incident_teams FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id WHERE pi.incident_id IS NULL",
+    "trap_sql": "SELECT COUNT(*) AS zero_incident_teams FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id WHERE pi.incident_id IS NULL",
+    "gold_result": [
+      [
+        22
+      ]
+    ],
+    "trap_result": [
+      [
+        0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D11",
+    "domain": "formula_1",
+    "group": "Group_D_Zero_Preservation",
+    "question": "For lead driver 'D03', report total constructor teams led and total pit incidents.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "f1_pit_incident_event",
+      "f1_constructor_team"
+    ],
+    "expected_driving_table": "f1_constructor_team",
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_pit_incident_event_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, COUNT(pi.incident_id) AS icnt FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id WHERE ct.lead_driver_id = 'D03'",
+    "trap_sql": "SELECT COUNT(DISTINCT ct.team_id) AS tcnt, COUNT(pi.incident_id) AS icnt FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id WHERE ct.lead_driver_id = 'D03'",
+    "gold_result": [
+      [
+        4,
+        0
+      ]
+    ],
+    "trap_result": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-D12",
+    "domain": "formula_1",
+    "group": "Group_D_Zero_Preservation",
+    "question": "Compute average lost_seconds per constructor team across all constructor teams in f1_constructor_team.",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "f1_pit_incident_event",
+      "f1_constructor_team"
+    ],
+    "expected_driving_table": "f1_constructor_team",
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "retrieval_query": "f1_race_result championship_points",
+    "expected_edges": [
+      "f1_pit_incident_event_team_id__f1_constructor_team_team_id"
+    ],
+    "gold_sql": "SELECT ROUND(COALESCE(SUM(pi.lost_seconds), 0) / COUNT(DISTINCT ct.team_id), 2) AS val FROM f1_constructor_team ct LEFT JOIN f1_pit_incident_event pi ON ct.team_id = pi.team_id",
+    "trap_sql": "SELECT ROUND(COALESCE(SUM(pi.lost_seconds), 0) / COUNT(DISTINCT ct.team_id), 2) AS val FROM f1_pit_incident_event pi JOIN f1_constructor_team ct ON pi.team_id = ct.team_id",
+    "gold_result": [
+      [
+        21.94
+      ]
+    ],
+    "trap_result": [
+      [
+        34.64
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E01",
+    "domain": "retail_world",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the total 销售额 across all orders in rw_sales_order?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_sales_order"
+    ],
+    "target_table": "rw_sales_order",
+    "target_column": "sales_amount",
+    "distractor_table": "rw_sales_order",
+    "distractor_column": "reward_bonus_points",
+    "retrieval_query": "销售额",
+    "expected_edges": [],
+    "gold_sql": "SELECT SUM(sales_amount) AS val FROM rw_sales_order",
+    "trap_sql": "SELECT SUM(reward_bonus_points) AS val FROM rw_sales_order",
+    "gold_result": [
+      [
+        393212.0
+      ]
+    ],
+    "trap_result": [
+      [
+        3068993.6
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E02",
+    "domain": "retail_world",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the average 批发单价 (rounded to 2 decimal places) across all products in rw_product?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_product"
+    ],
+    "target_table": "rw_product",
+    "target_column": "wholesale_unit_cost",
+    "distractor_table": "rw_product",
+    "distractor_column": "list_tag_price",
+    "retrieval_query": "批发单价",
+    "expected_edges": [],
+    "gold_sql": "SELECT ROUND(AVG(wholesale_unit_cost), 2) AS val FROM rw_product",
+    "trap_sql": "SELECT ROUND(AVG(list_tag_price), 2) AS val FROM rw_product",
+    "gold_result": [
+      [
+        13.69
+      ]
+    ],
+    "trap_result": [
+      [
+        22.05
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E03",
+    "domain": "retail_world",
+    "group": "Group_E_Negative_Instruction",
+    "question": "How many distinct 门店归属业代 are assigned across stores?",
+    "prefer_role_tag": "归属",
+    "seeds": [
+      "rw_store"
+    ],
+    "target_table": "rw_store",
+    "target_column": "sales_employee_no",
+    "distractor_table": "rw_visit_event",
+    "distractor_column": "visitor_employee_no",
+    "retrieval_query": "门店归属业代",
+    "expected_edges": [],
+    "gold_sql": "SELECT COUNT(DISTINCT sales_employee_no) AS val FROM rw_store",
+    "trap_sql": "SELECT COUNT(DISTINCT visitor_employee_no) AS val FROM rw_visit_event",
+    "gold_result": [
+      [
+        25
+      ]
+    ],
+    "trap_result": [
+      [
+        18
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E04",
+    "domain": "retail_world",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the sum of 业代全窗销额 across all reps?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "rw_metric_rep_asof"
+    ],
+    "target_table": "rw_metric_rep_asof",
+    "target_column": "total_sales_win",
+    "distractor_table": "rw_store",
+    "distractor_column": "credit_limit_bonus",
+    "retrieval_query": "业代全窗销额",
+    "expected_edges": [],
+    "gold_sql": "SELECT SUM(total_sales_win) AS val FROM rw_metric_rep_asof",
+    "trap_sql": "SELECT SUM(credit_limit_bonus) AS val FROM rw_store",
+    "gold_result": [
+      [
+        214680.0
+      ]
+    ],
+    "trap_result": [
+      [
+        195585.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E05",
+    "domain": "financial",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the total 贷款本金 across all contracts in fin_loan_contract?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "distractor_table": "fin_loan_contract",
+    "distractor_column": "withheld_tax_reserve",
+    "retrieval_query": "贷款本金",
+    "expected_edges": [],
+    "gold_sql": "SELECT SUM(principal_amount) AS val FROM fin_loan_contract",
+    "trap_sql": "SELECT SUM(withheld_tax_reserve) AS val FROM fin_loan_contract",
+    "gold_result": [
+      [
+        25737000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        42547800.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E06",
+    "domain": "financial",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the average 年化贷款利率 (rounded to 4 decimal places) across all products in fin_loan_product?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_product"
+    ],
+    "target_table": "fin_loan_product",
+    "target_column": "annual_interest_rate",
+    "distractor_table": "fin_loan_product",
+    "distractor_column": "origination_fee_rate",
+    "retrieval_query": "年化贷款利率",
+    "expected_edges": [],
+    "gold_sql": "SELECT ROUND(AVG(annual_interest_rate), 4) AS val FROM fin_loan_product",
+    "trap_sql": "SELECT ROUND(AVG(origination_fee_rate), 4) AS val FROM fin_loan_product",
+    "gold_result": [
+      [
+        0.0617
+      ]
+    ],
+    "trap_result": [
+      [
+        0.0177
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E07",
+    "domain": "financial",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the maximum 贷款本金 across all records?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "distractor_table": "fin_client_account",
+    "distractor_column": "overdraft_penalty_limit",
+    "retrieval_query": "贷款本金",
+    "expected_edges": [],
+    "gold_sql": "SELECT MAX(principal_amount) AS val FROM fin_loan_contract",
+    "trap_sql": "SELECT MAX(overdraft_penalty_limit) AS val FROM fin_client_account",
+    "gold_result": [
+      [
+        94900.0
+      ]
+    ],
+    "trap_result": [
+      [
+        59650.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E08",
+    "domain": "financial",
+    "group": "Group_E_Negative_Instruction",
+    "question": "For account 'A01', what is the total 贷款本金 in fin_loan_contract?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "fin_loan_contract"
+    ],
+    "target_table": "fin_loan_contract",
+    "target_column": "principal_amount",
+    "distractor_table": "fin_loan_contract",
+    "distractor_column": "withheld_tax_reserve",
+    "retrieval_query": "贷款本金",
+    "expected_edges": [],
+    "gold_sql": "SELECT SUM(principal_amount) AS val FROM fin_loan_contract WHERE account_id = 'A01'",
+    "trap_sql": "SELECT SUM(withheld_tax_reserve) AS val FROM fin_loan_contract WHERE account_id = 'A01'",
+    "gold_result": [
+      [
+        80000.0
+      ]
+    ],
+    "trap_result": [
+      [
+        177000.0
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E09",
+    "domain": "formula_1",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the total 锦标赛积分 across all records in f1_race_result?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "distractor_table": "f1_race_result",
+    "distractor_column": "pit_penalty_points",
+    "retrieval_query": "锦标赛积分",
+    "expected_edges": [],
+    "gold_sql": "SELECT SUM(championship_points) AS val FROM f1_race_result",
+    "trap_sql": "SELECT SUM(pit_penalty_points) AS val FROM f1_race_result",
+    "gold_result": [
+      [
+        4577.0
+      ]
+    ],
+    "trap_result": [
+      [
+        32769.4
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E10",
+    "domain": "formula_1",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the average 最快圈速 (rounded to 2 decimal places) across all records in f1_race_result?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "fastest_lap_sec",
+    "distractor_table": "f1_race_result",
+    "distractor_column": "warmup_telemetry_sec",
+    "retrieval_query": "最快圈速",
+    "expected_edges": [],
+    "gold_sql": "SELECT ROUND(AVG(fastest_lap_sec), 2) AS val FROM f1_race_result",
+    "trap_sql": "SELECT ROUND(AVG(warmup_telemetry_sec), 2) AS val FROM f1_race_result",
+    "gold_result": [
+      [
+        86.43
+      ]
+    ],
+    "trap_result": [
+      [
+        203.1
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E11",
+    "domain": "formula_1",
+    "group": "Group_E_Negative_Instruction",
+    "question": "What is the average 赛道单圈长度 (rounded to 2 decimal places) across all circuits in f1_circuit_track?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_circuit_track"
+    ],
+    "target_table": "f1_circuit_track",
+    "target_column": "lap_length_km",
+    "distractor_table": "f1_circuit_track",
+    "distractor_column": "safety_car_buffer_km",
+    "retrieval_query": "赛道单圈长度",
+    "expected_edges": [],
+    "gold_sql": "SELECT ROUND(AVG(lap_length_km), 2) AS val FROM f1_circuit_track",
+    "trap_sql": "SELECT ROUND(AVG(safety_car_buffer_km), 2) AS val FROM f1_circuit_track",
+    "gold_result": [
+      [
+        5.51
+      ]
+    ],
+    "trap_result": [
+      [
+        11.86
+      ]
+    ]
+  },
+  {
+    "id": "BIRD-HM-E12",
+    "domain": "formula_1",
+    "group": "Group_E_Negative_Instruction",
+    "question": "For driver 'D01' (race_driver_id = 'D01'), what is the total 锦标赛积分 in f1_race_result?",
+    "prefer_role_tag": "引单",
+    "seeds": [
+      "f1_race_result"
+    ],
+    "target_table": "f1_race_result",
+    "target_column": "championship_points",
+    "distractor_table": "f1_race_result",
+    "distractor_column": "pit_penalty_points",
+    "retrieval_query": "锦标赛积分",
+    "expected_edges": [],
+    "gold_sql": "SELECT SUM(championship_points) AS val FROM f1_race_result WHERE race_driver_id = 'D01'",
+    "trap_sql": "SELECT SUM(pit_penalty_points) AS val FROM f1_race_result WHERE race_driver_id = 'D01'",
+    "gold_result": [
+      [
+        55.0
+      ]
+    ],
+    "trap_result": [
+      [
+        338.0
+      ]
+    ]
+  }
+]

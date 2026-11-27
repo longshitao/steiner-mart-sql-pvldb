@@ -1,0 +1,46 @@
+# Version control & local IDE metadata
+.git/
+.gitignore
+.code-review-graph/
+
+# Secrets & local environments
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python caches & editable build metadata
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Transient logs & review dumps
+*.tmp
+*.log
+*.wal
+*.orig_bak
+tests/orm_mart/models/_review_stack/
+tests/orm_code_graph/models/_review_stack/
+benchmarks/outputs/
+
+# Exclude private deidentification/obfuscation scripts, internal specs, backup double-blind files, IDE configs, submission receipts, and release auditor
+benchmarks/deidentify/
+scripts/mask_slice_pii.py
+specs/
+paper/submission/
+paper/paper_main_IEEEtran.tex
+paper/paper_main_IEEEtran.pdf
+paper/STEINERMART_PAPER_BLUEPRINT.md
+.vscode/
+.cursor/
+AGENTS.md
+GEMINI.md
+scripts/build_release.py
+scripts/build_release.sh

@@ -1,0 +1,1 @@
+"""SteinerMart application package."""

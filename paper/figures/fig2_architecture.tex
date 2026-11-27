@@ -1,0 +1,67 @@
+% Vector Figure 2: SteinerMart Compile-Time ORM Internalization and 4-Pillar Runtime Pipeline
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  zone/.style={draw=black!40, dashed, rounded corners=4pt, fill=black!2},
+  box/.style={draw=blue!60!black, fill=blue!6, rounded corners=3pt, align=center, inner sep=3.5pt, minimum height=23pt},
+  dbbox/.style={draw=orange!75!black, fill=orange!10, rounded corners=3pt, align=center, inner sep=3.5pt, minimum height=21pt},
+  gatebox/.style={draw=green!50!black, fill=green!8, rounded corners=3pt, align=center, inner sep=3.5pt, minimum height=23pt},
+  arr/.style={->, thick, black!75},
+  darr/.style={->, thick, dashed, orange!75!black}
+]
+
+% Compile-Time Zone
+\draw[zone] (0,0) rectangle (4.80,3.42);
+\node[anchor=north west, font=\footnotesize\bfseries] at (0.14,3.32) {Compile-Time ORM SSOT (Offline)};
+
+\node[box, minimum width=4.35cm] (orm)  at (2.40,2.58) {\textbf{SQLAlchemy 2.0 Registry}\\{\scriptsize \texttt{Table.info}, \texttt{Column.info}, FK Roles}};
+\node[box, minimum width=4.35cm, fill=white] (comp) at (2.40,1.56) {\textbf{Catalog \& Dual-View Builder}\\{\scriptsize ORM Catalog Builder + Stripping $\Psi_{\neg}$}};
+\node[dbbox, minimum width=4.35cm] (duck) at (2.40,0.55) {\textbf{Read-Only DuckDB Slice ($\mathcal{D}_{\text{slice}}$)}\\{\scriptsize \texttt{S7} Graph $\mid$ \texttt{orm\_search\_card} $\mid$ \texttt{lexicon}}};
+
+\draw[arr] (orm) -- (comp);
+\draw[arr] (comp) -- (duck);
+
+% Runtime Zone
+\draw[zone] (5.15,0) rectangle (20.95,3.42);
+\node[anchor=north west, font=\footnotesize\bfseries] at (5.30,3.32) {Runtime Four-Pillar Deterministic Execution Pipeline ($-71.6\%$ Persistent Prompt Tokens)};
+
+\node[box, minimum width=3.15cm] (p1) at (6.95,2.32) {\textbf{Pillar 1: Grounder}\\{\scriptsize $\Phi_{\text{Tier-3}} \circ \Phi_{\text{Tier-2}}$ ($O(|q|)$)}\\{\scriptsize + Frozen $\mathcal{K}_{\text{skill}}$ ($O(1)$)}};
+
+\node[box, minimum width=3.35cm] (p2) at (10.75,2.32) {\textbf{Pillar 2: Dual-View IR}\\{\scriptsize View 2: $\Psi_{\neg}$ $5{:}2{:}1$ BM25F+Vec}\\{\scriptsize View 1: Raw Guardrail DDL}};
+
+\node[box, minimum width=3.45cm] (p3) at (14.75,2.32) {\textbf{Pillar 3: Steiner Closure}\\{\scriptsize Directed \texttt{MultiDiGraph} KMB}\\{\scriptsize $\Delta_{\text{fanout}}(T)$ + \texttt{can\_drive}}};
+
+\node[gatebox, minimum width=3.20cm] (p4) at (18.95,2.32) {\textbf{Pillar 4: SQL Gates}\\{\scriptsize \texttt{GRAIN} $\land$ \texttt{TABLE} $\land$ \texttt{JOIN}}\\{\scriptsize Pre-Execution Check}};
+
+\node[dbbox, minimum width=7.55cm, fill=white] (llm) at (10.35,0.60) {\textbf{LLM Agent SQL Synthesis} ({\scriptsize \texttt{Qwen3.7, DeepSeek-V4.1, Gemini 3.8}})};
+\node[gatebox, minimum width=3.35cm] (exec) at (18.95,0.60) {\textbf{Verified Execution}\\{\scriptsize Closure-Gated DuckDB SQL}};
+
+% Clean non-overlapping edges
+\draw[arr] (p1) -- (p2);
+\draw[arr] (p2) -- (p3);
+\draw[arr] (p3) -- (p4);
+
+\draw[darr] (duck.east) -- ++(0.32,0) |- ([yshift=-4pt]p1.south west);
+\draw[darr] (duck.east) -- (llm.west);
+
+\draw[arr] (p1.south) -- ([xshift=-2.4cm]llm.north);
+\draw[arr] (p2.south) -- ([xshift=0.4cm]llm.north);
+\draw[arr] ([xshift=-1.25cm]p3.south) -- ([xshift=3.15cm]llm.north);
+
+% Draft SQL -> Pillar 4 Gates
+\draw[arr] (llm.east) -- (16.92,0.60) |- node[pos=0.22, right, font=\scriptsize] {Draft SQL $Q$} ([yshift=-4pt]p4.west);
+
+% Reject & Revise feedback loop
+\draw[arr, red!75!black, thick] ([yshift=-10pt]p4.west) -- (16.62,1.96) -- (16.62,1.25) -| node[pos=0.16, above, font=\scriptsize, text=red!75!black] {Reject \& Revise} ([xshift=1.85cm]llm.north);
+
+% Pass -> Verified Execution
+\draw[arr, green!48!black, very thick] (p4.south) -- node[right, font=\scriptsize\bfseries, text=green!45!black] {Pass} (exec.north);
+
+\end{tikzpicture}%
+}
+\caption{SteinerMart architecture: SQLAlchemy~2.0 models act as a compile-time Single Source of Truth materialized into a self-contained DuckDB slice (left), powering four deterministic runtime pillars---cascaded intent grounding, dual-view negation-stripped retrieval, role-weighted directed Steiner closure, and pre-execution SQL gates (right).}
+\label{fig:architecture}
+\end{figure*}

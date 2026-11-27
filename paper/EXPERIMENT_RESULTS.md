@@ -1,0 +1,146 @@
+# SteinerMart Experimental Results Ledger (Auto-Generated)
+
+- **Generated At (UTC)**: `2026-11-27T07:28:27.544180+00:00`
+- **Reproduction Commands**:
+  1. Operator Ablations (Tables 1, 2B, 3A): `python benchmarks/run_operator_ablations.py`
+  2. Track A E2E & Cross-Backbone (Tables 2A, 3B): `python benchmarks/run_e2e_ablation_matrix.py --suite core --resume`
+  3. Track B Synthetic Benchmark (Table 4): `python benchmarks/bird_mart_aug/run_bird_mart_eval.py --concurrency 6 --resume`
+  4. LaTeX & Markdown Table Exporter: `python benchmarks/export_paper_tables.py`
+- **Operator Ablation Execution Time**: `63.81s`
+
+---
+
+## 1. Table 1: Directed Weighted MultiDiGraph Steiner Closure Ablation
+
+### 1.1 Pairwise Closure Distribution (Noodle Slice: 31 Tables, 465 Pairs)
+
+| Slice | Ablation Arm | Unique | Ambiguous | Disconnected | Stranger-Mart Wormhole Detours |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| Noodle (31 tables, 465 pairs) | `Unweighted Undirected Graph` | 126 | 65 | 274 | **47** |
+| Noodle (31 tables, 465 pairs) | `SteinerMart w/o Dir & Wormhole Weights` | 110 | 14 | 341 | **1** |
+| Noodle (31 tables, 465 pairs) | `SteinerMart (Full Directed Weighted MultiDiGraph)` | 111 | 13 | 341 | **0** |
+
+### 1.2 17 Core Multi-Table Business Seed Combinations (5-Arm Ablation)
+
+| Ablation Arm | Unique Optimal Tree (%) | Cyclic Triangles | Wormhole Detours | Role Mismatch (%) | Fan-Out Recall (%) | Driving Table Acc (%) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **1. Unweighted Undirected Graph (Graph-Link Baseline)** | 5/17 (29.4%) | 5 | 4 | 6/6 (100.0%) | 0/7 (0.0%) | 7/17 (41.2%) |
+| **2. SteinerMart w/o Dir & Wormhole Weights (no_dir_weights)** | 15/17 (88.2%) | 0 | 2 | 1/6 (16.7%) | 0/7 (0.0%) | 7/17 (41.2%) |
+| **3. SteinerMart w/o Role Conditioning (no_role_tag)** | 13/17 (76.5%) | 0 | 0 | 4/6 (66.7%) | 7/7 (100.0%) | 17/17 (100.0%) |
+| **4. SteinerMart w/o Algebraic Fan-Out Detector (no_fanout_warn)** | 17/17 (100.0%) | 0 | 0 | 0/6 (0.0%) | 0/7 (0.0%) | 17/17 (100.0%) |
+| **5. SteinerMart (Full Directed Weighted MultiDiGraph)** | 17/17 (100.0%) | 0 | 0 | 0/6 (0.0%) | 7/7 (100.0%) | 17/17 (100.0%) |
+
+---
+
+## 2. Table 2B: Dual-View Negation-Stripped Disjoint BM25F + Vector Retrieval Ablation
+
+| Retrieval Arm | SBIZ 37 Top-2 REC (%) | Spoken Synonym Recall@3 (%) | Negation Rank Inversions (↓) | Negation Clean Hit (%) |
+| :--- | ---: | ---: | ---: | ---: |
+| **1. Pure Flat BM25 (Raw Comment, 1:1:1)** | 29/37 (78.4%) | 5/20 (25.0%) | 9/16 (56.3%) | 31.3% |
+| **2. Pure Dense Vector (Raw Comment, bge-small-zh-v1.5)** | 34/37 (91.9%) | 14/20 (70.0%) | 4/16 (25.0%) | 68.8% |
+| **3. Raw Hybrid (BM25 + Vector w/o Negation Strip)** | 35/37 (94.6%) | 11/20 (55.0%) | 5/16 (31.3%) | 68.8% |
+| **4. Pure Disjoint 3-Tier BM25F (5:2:1, w/o Vector)** | 34/37 (91.9%) | 9/20 (45.0%) | 0/16 (0.0%) | 68.8% |
+| **5. SteinerMart Dual-View Hybrid (5:2:1 BM25F + Neg-Stripped Vector)** | 35/37 (94.6%) | 16/20 (80.0%) | 0/16 (0.0%) | 81.3% |
+
+---
+
+## 3. Table 3A: Compile-Time ORM Internalization Token & Pre-Execution Gates Ledger
+
+| Stage | NLD+Pol | S2 | SBIZ | S3+PDMAP | S4 | S5 | S7 Map | Total Persistent Tokens (Reduction) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Stage 0: Baseline Full-DDL + Inline Product Map (S3 + PDMAP)** | 1,954 | 219 | 1,220 | 17,800 | 859 | 2,183 | 0 | **24,235 (-0.0%)** |
+| **Stage 1: Compile-Time S7 Catalog Replaces S3 DDL (Keep PDMAP + Full S7)** | 1,954 | 219 | 1,220 | 1,159 | 859 | 2,183 | 2,730 | **10,324 (-57.4%)** |
+| **Stage 2: On-Demand PDMAP + Closure-Pruned S7 Tables (Drop Rels)** | 1,954 | 219 | 1,220 | 0 | 859 | 2,183 | 1,616 | **8,051 (-66.8%)** |
+| **Stage 3: Production SteinerMart Slim Stack (SOP-Only S7 + Dual Gates)** | 1,954 | 219 | 1,220 | 0 | 859 | 2,183 | 451 | **6,886 (-71.6%)** |
+
+### Pre-Execution Deterministic Gates Verification
+- **`TABLE_GATE` Hallucination Interception**: `10/10 (100.0%)`
+- **`JOIN_GATE` Physical Join Enforcement**: `10/10 (100.0%)`
+- **`Grain Gate` Hierarchical L0–L5 Interception**: `10/10 (100.0%)`
+
+---
+
+## 4. Table 2A: End-to-End Controlled Ablation on Track A (`qwen3.7-max`, LiteLLM alias `qwen-max`)
+
+| Configuration / Ablation Arm | Task Accuracy (TA %) | Valid SQL Rate (VSR %) | Avg SQL Revisions | Gate/Rule Violations (↓) | Avg Latency (s) |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Full SteinerMart** | 11/12 (91.7%) | 12/12 (100.0%) | 0.08 | 0/12 (0.0%) | 19.6s |
+| **w/o Tier-3 Composite Decorator ($\Phi_{\text{Tier-3}}$)** | 10/12 (83.3%) | 12/12 (100.0%) | 0.42 | 0/12 (0.0%) | 17.7s |
+| **w/o Hierarchical Grain Gate** | 11/12 (91.7%) | 12/12 (100.0%) | 0.33 | 0/12 (0.0%) | 19.0s |
+| **w/o Directed & Wormhole Graph Weights** | 12/12 (100.0%) | 12/12 (100.0%) | 0.25 | 0/12 (0.0%) | 15.5s |
+| **w/o Role Tag Conditioning** | 12/12 (100.0%) | 12/12 (100.0%) | 0.17 | 0/12 (0.0%) | 16.8s |
+| **w/o Negation Strip & 5:2:1 BM25F** | 12/12 (100.0%) | 12/12 (100.0%) | 0.17 | 0/12 (0.0%) | 21.7s |
+| **w/o Pre-Execution Gates (TABLE_GATE + JOIN_GATE)** | 11/12 (91.7%) | 12/12 (100.0%) | 0.08 | 0/12 (0.0%) | 17.7s |
+| **w/o Cascaded Preprocess (Static Skills Only)** | 5/12 (41.7%) | 12/12 (100.0%) | 0.25 | 0/12 (0.0%) | 17.9s |
+| **w/o Preprocess & Directed Graph Weights (Unweighted Graph)** | 7/12 (58.3%) | 12/12 (100.0%) | 0.17 | 0/12 (0.0%) | 15.3s |
+| **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 6/12 (50.0%) | 12/12 (100.0%) | 0.25 | 0/12 (0.0%) | 14.3s |
+
+---
+
+## 5. Table 3B: Cross-Backbone Generalization on Track A
+
+> **Model Identification Note (LiteLLM Gateway & `.env` Alias Mapping)**: `AGENT_LINEAR_MODEL=qwen-max` $\to$ `qwen3.7-max`, `AGENT_ORCHESTRATION_MODEL=qwen-plus` $\to$ `qwen3.7-plus`, `AGENT_MODEL=qwen-chat` $\to$ `qwen3.7-flash` (DashScope), `AGENT_DEEPSEEK_MODEL=deepseek-flash` $\to$ `DeepSeek-V4.1-Flash` (`api.deepseek.com/v1`, model ID `deepseek-flash`, non-thinking mode), `AGENT_GEMINI_MODEL=gemini-3.8-flash` $\to$ `Gemini 3.8 Flash` (`models/gemini-3.8-flash`, default thinking), and `gemini-3.8-flash-nothink` $\to$ `Gemini 3.8 Flash` (`models/gemini-3.8-flash`, `reasoning_effort=low`). Note that the brief renderer inside `generate_brief_tool` uses `AGENT_BRIEFING_MODEL=qwen-chat` (`qwen3.7-flash`).
+
+| Backbone Model (Underlying / Alias) | Configuration | Task Accuracy (TA %) | Valid SQL Rate (VSR %) | Avg SQL Revisions | Gate/Rule Violations | Avg Latency (s) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `qwen3.7-max (alias: qwen-max)` | **Full SteinerMart** | 11/12 (91.7%) | 12/12 (100.0%) | 0.08 | 0/12 (0.0%) | 19.6s |
+| `qwen3.7-max (alias: qwen-max)` | **w/o Cascaded Preprocess (Static Skills Only)** | 5/12 (41.7%) | 12/12 (100.0%) | 0.25 | 0/12 (0.0%) | 17.9s |
+| `qwen3.7-max (alias: qwen-max)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 6/12 (50.0%) | 12/12 (100.0%) | 0.25 | 0/12 (0.0%) | 14.3s |
+| `qwen3.7-plus (alias: qwen-plus)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 7/12 (58.3%) | 12/12 (100.0%) | 0.08 | 0/12 (0.0%) | 43.9s |
+| `qwen3.7-plus (alias: qwen-plus)` | **Full SteinerMart** | 12/12 (100.0%) | 12/12 (100.0%) | 0.00 | 0/12 (0.0%) | 31.8s |
+| `qwen3.7-flash (alias: qwen-chat)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 4/12 (33.3%) | 12/12 (100.0%) | 0.92 | 0/12 (0.0%) | 13.3s |
+| `qwen3.7-flash (alias: qwen-chat)` | **Full SteinerMart** | 10/12 (83.3%) | 11/12 (91.7%) | 0.42 | 0/12 (0.0%) | 11.8s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 6/12 (50.0%) | 12/12 (100.0%) | 0.58 | 0/12 (0.0%) | 9.4s |
+| `DeepSeek-V4.1-Flash (id: deepseek-flash, alias: deepseek-flash)` | **Full SteinerMart** | 12/12 (100.0%) | 12/12 (100.0%) | 0.25 | 0/12 (0.0%) | 8.2s |
+| `Gemini 3.8 Flash (id: models/gemini-3.8-flash, alias: gemini-3.8-flash, default thinking)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 9/12 (75.0%) | 12/12 (100.0%) | 1.58 | 0/12 (0.0%) | 53.1s |
+| `Gemini 3.8 Flash (id: models/gemini-3.8-flash, alias: gemini-3.8-flash, default thinking)` | **Full SteinerMart** | 11/12 (91.7%) | 12/12 (100.0%) | 0.17 | 0/12 (0.0%) | 30.9s |
+| `Gemini 3.8 Flash (id: models/gemini-3.8-flash, alias: gemini-3.8-flash-nothink, reasoning_effort=low)` | **Bare Baseline (Static Skills + Flat BM25 + Unweighted Graph, No Gates)** | 8/12 (66.7%) | 12/12 (100.0%) | 0.83 | 0/12 (0.0%) | 28.8s |
+| `Gemini 3.8 Flash (id: models/gemini-3.8-flash, alias: gemini-3.8-flash-nothink, reasoning_effort=low)` | **Full SteinerMart** | 11/12 (91.7%) | 12/12 (100.0%) | 0.17 | 0/12 (0.0%) | 26.7s |
+
+### 5.1 Full 64-Case Enterprise Anchor (`M1–M64`, `qwen3.7-max`)
+
+| Configuration | Suite | Task Accuracy (%) | SQL-Issuing VSR (Unified VSR) | Avg SQL Revisions (ex-`m38`) | Gate/Rule Violations | Avg Latency (ex-`m38`) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| **Bare Baseline (Full DDL, No Pillars)** | `M1–M64` (64 cases) | 46/64 (71.9%) | 62/62 = 100.0% (62/64 = 96.9%) | 0.34 (16/63 = 0.25) | 2/64 (3.1%) | 15.6s (15.4s) |
+| **Full SteinerMart** | `M1–M64` (64 cases) | **64/64 (100.0%)** | **60/60 = 100.0% (62/64 = 96.9%)** | 0.19 (10/63 = 0.16) | **0/64 (0.0%)** | 14.7s (14.6s) |
+
+---
+
+## 6. Table 4: Track B Synthetic `BIRD-HybridMart` Augmentation & SOTA Comparison (`qwen3.7-max (alias: qwen-max)`)
+
+- **Rule-Extractor & Query Lexical Profile (`compute_query_lexical_profile`)**: Gold seeds recovered on `60/60` queries; `9` fixed search strings across Groups A–D; `27/60` questions name physical tables (`A: 0, B: 0, C: 9, D: 9, E: 9`); `36/60` questions name physical columns (`A: 11, B: 9, C: 12, D: 3, E: 1`).
+
+### 6.1 Overall Operator & End-to-End SQL Performance (60 Queries across 3 Domains)
+
+| Baseline / System | Top-1 Col Hit (%) | Negation Inversion (↓) | Join Closure EM (%) | Fan-Out Recall (%) | Valid SQL (VSR %) | Execution Accuracy (EX %) | Trap Incidence (↓) | Avg Prompt Tokens |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **B1: Full-DDL Prompting (No Graph, No Gates)** | — (No Retriever) | — | — (No Graph) | — | 60/60 (100.0%) | **49/60 (81.7%)** | 6/60 (10.0%) | 1494 |
+| **B2: Unweighted Graph + Flat Raw BM25** | 49/60 (81.7%) | 11/12 (91.7%) | 12/60 (20.0%) | 0/12 (0.0%) | 60/60 (100.0%) | **48/60 (80.0%)** | 5/60 (8.3%) | 500 |
+| **B3: B2 + Exec-Error Self-Correction (2 Rounds)** | 49/60 (81.7%) | 11/12 (91.7%) | 12/60 (20.0%) | 0/12 (0.0%) | 60/60 (100.0%) | **48/60 (80.0%)** | 6/60 (10.0%) | 500 |
+| **B2g: B2 + Pre-Exec Gates (2-Round Retry)** | 49/60 (81.7%) | 11/12 (91.7%) | 12/60 (20.0%) | 0/12 (0.0%) | 60/60 (100.0%) | **41/60 (68.3%)** | 13/60 (21.7%) | 500 |
+| **B4: Directed Closure (No Role-Wt/Gates) + Flat Raw BM25** | 49/60 (81.7%) | 11/12 (91.7%) | 52/60 (86.7%) | 12/12 (100.0%) | 60/60 (100.0%) | **48/60 (80.0%)** | 2/60 (3.3%) | 461 |
+| **B4g: B4 + Pre-Exec Gates (2-Round Retry)** | 49/60 (81.7%) | 11/12 (91.7%) | 52/60 (86.7%) | 12/12 (100.0%) | 60/60 (100.0%) | **53/60 (88.3%)** | 0/60 (0.0%) | 460 |
+| **B5: SteinerMart (Full + Pre-Execution Gates)** | 60/60 (100.0%) | 0/12 (0.0%) | 60/60 (100.0%) | 12/12 (100.0%) | 60/60 (100.0%) | **59/60 (98.3%)** | 0/60 (0.0%) | 452 |
+
+### 6.2 Per-Perturbation Group Execution Accuracy Breakdown (12 Queries per Group)
+
+| Baseline | Group A: Dual-Role Triangle | Group B: Wormhole Marts | Group C: Cross-Grain Fan-Out | Group D: Zero-Entity Left-Join | Group E: Negative Comments |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **B1** | 12/12 (100.0%) | 12/12 (100.0%) | 6/12 (50.0%) | 7/12 (58.3%) | 12/12 (100.0%) |
+| **B2** | 11/12 (91.7%) | 12/12 (100.0%) | 7/12 (58.3%) | 6/12 (50.0%) | 12/12 (100.0%) |
+| **B3** | 11/12 (91.7%) | 12/12 (100.0%) | 7/12 (58.3%) | 6/12 (50.0%) | 12/12 (100.0%) |
+| **B2g** | 4/12 (33.3%) | 12/12 (100.0%) | 7/12 (58.3%) | 6/12 (50.0%) | 12/12 (100.0%) |
+| **B4** | 8/12 (66.7%) | 12/12 (100.0%) | 10/12 (83.3%) | 6/12 (50.0%) | 12/12 (100.0%) |
+| **B4g** | 6/12 (50.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) |
+| **B5** | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) |
+
+---
+
+## 7. Deterministic Four-Pillar Operator Latency Profile (50 Warm Iterations)
+
+- **Schema Multigraph**: `31` tables, `29` relationships (`58` directed edges)
+- **Pillar 1 (`intent_preprocess`)**: `52.29 ms`
+- **Pillar 2 (`search_table_schema`, Dual-View BM25F + Vector)**: `92.47 ms`
+- **Pillar 3 (`resolve_join_closure`, In-Memory `MultiDiGraph`)**: `2.9 ms` (`36.25 ms` with cold DuckDB `S7` load)
+- **Pillar 4 (`check_table_gate` + `check_join_gate`)**: `0.021 ms`
+- **Total Warm Pipeline Overhead**: **`147.68 ms`** (`181.03 ms` cold)

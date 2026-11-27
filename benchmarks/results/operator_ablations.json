@@ -1,0 +1,1460 @@
+{
+  "generated_at_utc": "2026-11-27T07:28:27.544180+00:00",
+  "command": "benchmarks/run_operator_ablations.py",
+  "elapsed_seconds": 63.81,
+  "table1_join_closure": {
+    "pairwise_noodle_465": {
+      "n_tables": 31,
+      "n_pairs": 465,
+      "arms": {
+        "Unweighted Undirected Graph": {
+          "unique": 126,
+          "ambiguous": 65,
+          "failed": 274,
+          "stranger_wormhole_detours": 47
+        },
+        "SteinerMart w/o Dir & Wormhole Weights": {
+          "unique": 110,
+          "ambiguous": 14,
+          "failed": 341,
+          "stranger_wormhole_detours": 1
+        },
+        "SteinerMart (Full Directed Weighted MultiDiGraph)": {
+          "unique": 111,
+          "ambiguous": 13,
+          "failed": 341,
+          "stranger_wormhole_detours": 0
+        }
+      }
+    },
+    "multi_seed_17_ablation": [
+      {
+        "arm": "1. Unweighted Undirected Graph (Graph-Link Baseline)",
+        "total_seeds": 17,
+        "unique_optimal_tree_count": 5,
+        "unique_optimal_tree_pct": 29.4,
+        "cyclic_triangle_errors": 5,
+        "wormhole_detours": 4,
+        "role_mismatch_errors": 6,
+        "role_sensitive_total": 6,
+        "role_mismatch_rate_pct": 100.0,
+        "fanout_detected": 0,
+        "fanout_total": 7,
+        "fanout_recall_pct": 0.0,
+        "driving_table_hits": 7,
+        "driving_table_acc_pct": 41.2,
+        "cases": [
+          {
+            "id": "S01_tri_writer",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": true,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S02_tri_owner",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": true,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S03_tri_store_asof_owner",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_sales_employee_no__person_employee_no",
+              "metric_store_asof_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": true,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_store_asof",
+            "driving_ok": false
+          },
+          {
+            "id": "S04_tri_visit_owner",
+            "status": "unique",
+            "edge_names": [
+              "store_sales_employee_no__person_employee_no",
+              "visit_event_employee_no__person_employee_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": true,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "visit_event",
+            "driving_ok": false
+          },
+          {
+            "id": "S05_wh_order_prod_store",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": true,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S06_wh_order_prod_person",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": true,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S07_wh_person_prod_store",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": true,
+            "fanout_detected": false,
+            "driving_table": "person",
+            "driving_ok": false
+          },
+          {
+            "id": "S08_tri_morder_writer",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_employee_no__person_employee_no",
+              "metric_order_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": true,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S09_wh_morder_prod_store",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": true,
+            "fanout_detected": false,
+            "driving_table": "metric_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S10_fan_rep_l3",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S11_fan_rep_l4",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_l4_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S12_fan_rep_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_sku_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S13_fan_store_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "metric_store_sku_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_store_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S14_zero_visit_store",
+            "status": "unique",
+            "edge_names": [
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "visit_event",
+            "driving_ok": false
+          },
+          {
+            "id": "S15_chasm_two_arm_a13",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S16_chasm_four_table_a15",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S17_pair_sku_pair",
+            "status": "ambiguous",
+            "edge_names": [],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_sku_pair",
+            "driving_ok": true
+          }
+        ]
+      },
+      {
+        "arm": "2. SteinerMart w/o Dir & Wormhole Weights (no_dir_weights)",
+        "total_seeds": 17,
+        "unique_optimal_tree_count": 15,
+        "unique_optimal_tree_pct": 88.2,
+        "cyclic_triangle_errors": 0,
+        "wormhole_detours": 2,
+        "role_mismatch_errors": 1,
+        "role_sensitive_total": 6,
+        "role_mismatch_rate_pct": 16.7,
+        "fanout_detected": 0,
+        "fanout_total": 7,
+        "fanout_recall_pct": 0.0,
+        "driving_table_hits": 7,
+        "driving_table_acc_pct": 41.2,
+        "cases": [
+          {
+            "id": "S01_tri_writer",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S02_tri_owner",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S03_tri_store_asof_owner",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_sales_employee_no__person_employee_no",
+              "metric_store_asof_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_store_asof",
+            "driving_ok": false
+          },
+          {
+            "id": "S04_tri_visit_owner",
+            "status": "unique",
+            "edge_names": [
+              "store_sales_employee_no__person_employee_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "visit_event",
+            "driving_ok": false
+          },
+          {
+            "id": "S05_wh_order_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S06_wh_order_prod_person",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "sales_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S07_wh_person_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_employee_no__person_employee_no",
+              "metric_order_store_no__store_store_no",
+              "metric_rep_sku_asof_employee_no__person_employee_no",
+              "metric_rep_sku_asof_product_no__product_product_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": true,
+            "fanout_detected": false,
+            "driving_table": "person",
+            "driving_ok": false
+          },
+          {
+            "id": "S08_tri_morder_writer",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_employee_no__person_employee_no",
+              "metric_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S09_wh_morder_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_store_no__store_store_no",
+              "metric_sku_best_store_best_store_no__store_store_no",
+              "metric_sku_best_store_product_no__product_product_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": true,
+            "fanout_detected": false,
+            "driving_table": "metric_order",
+            "driving_ok": false
+          },
+          {
+            "id": "S10_fan_rep_l3",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S11_fan_rep_l4",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_l4_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S12_fan_rep_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_sku_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S13_fan_store_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "metric_store_sku_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_store_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S14_zero_visit_store",
+            "status": "unique",
+            "edge_names": [
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "visit_event",
+            "driving_ok": false
+          },
+          {
+            "id": "S15_chasm_two_arm_a13",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S16_chasm_four_table_a15",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S17_pair_sku_pair",
+            "status": "unique",
+            "edge_names": [
+              "metric_sku_pair_product_no_a__product_product_no",
+              "metric_sku_pair_product_no_b__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_sku_pair",
+            "driving_ok": true
+          }
+        ]
+      },
+      {
+        "arm": "3. SteinerMart w/o Role Conditioning (no_role_tag)",
+        "total_seeds": 17,
+        "unique_optimal_tree_count": 13,
+        "unique_optimal_tree_pct": 76.5,
+        "cyclic_triangle_errors": 0,
+        "wormhole_detours": 0,
+        "role_mismatch_errors": 4,
+        "role_sensitive_total": 6,
+        "role_mismatch_rate_pct": 66.7,
+        "fanout_detected": 7,
+        "fanout_total": 7,
+        "fanout_recall_pct": 100.0,
+        "driving_table_hits": 17,
+        "driving_table_acc_pct": 100.0,
+        "cases": [
+          {
+            "id": "S01_tri_writer",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S02_tri_owner",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S03_tri_store_asof_owner",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S04_tri_visit_owner",
+            "status": "unique",
+            "edge_names": [
+              "store_sales_employee_no__person_employee_no",
+              "visit_event_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S05_wh_order_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S06_wh_order_prod_person",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "person",
+            "driving_ok": true
+          },
+          {
+            "id": "S07_wh_person_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S08_tri_morder_writer",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_employee_no__person_employee_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": false,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S09_wh_morder_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_store_no__store_store_no",
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S10_fan_rep_l3",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S11_fan_rep_l4",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_l4_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S12_fan_rep_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_sku_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S13_fan_store_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "metric_store_sku_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_store_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S14_zero_visit_store",
+            "status": "unique",
+            "edge_names": [
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S15_chasm_two_arm_a13",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S16_chasm_four_table_a15",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S17_pair_sku_pair",
+            "status": "unique",
+            "edge_names": [
+              "metric_sku_pair_product_no_a__product_product_no",
+              "metric_sku_pair_product_no_b__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "product",
+            "driving_ok": true
+          }
+        ]
+      },
+      {
+        "arm": "4. SteinerMart w/o Algebraic Fan-Out Detector (no_fanout_warn)",
+        "total_seeds": 17,
+        "unique_optimal_tree_count": 17,
+        "unique_optimal_tree_pct": 100.0,
+        "cyclic_triangle_errors": 0,
+        "wormhole_detours": 0,
+        "role_mismatch_errors": 0,
+        "role_sensitive_total": 6,
+        "role_mismatch_rate_pct": 0.0,
+        "fanout_detected": 0,
+        "fanout_total": 7,
+        "fanout_recall_pct": 0.0,
+        "driving_table_hits": 17,
+        "driving_table_acc_pct": 100.0,
+        "cases": [
+          {
+            "id": "S01_tri_writer",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S02_tri_owner",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S03_tri_store_asof_owner",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S04_tri_visit_owner",
+            "status": "unique",
+            "edge_names": [
+              "store_sales_employee_no__person_employee_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S05_wh_order_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S06_wh_order_prod_person",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "person",
+            "driving_ok": true
+          },
+          {
+            "id": "S07_wh_person_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S08_tri_morder_writer",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_employee_no__person_employee_no",
+              "metric_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S09_wh_morder_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_store_no__store_store_no",
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S10_fan_rep_l3",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S11_fan_rep_l4",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_l4_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S12_fan_rep_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_sku_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S13_fan_store_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "metric_store_sku_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "metric_store_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S14_zero_visit_store",
+            "status": "unique",
+            "edge_names": [
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S15_chasm_two_arm_a13",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S16_chasm_four_table_a15",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S17_pair_sku_pair",
+            "status": "unique",
+            "edge_names": [
+              "metric_sku_pair_product_no_a__product_product_no",
+              "metric_sku_pair_product_no_b__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "product",
+            "driving_ok": true
+          }
+        ]
+      },
+      {
+        "arm": "5. SteinerMart (Full Directed Weighted MultiDiGraph)",
+        "total_seeds": 17,
+        "unique_optimal_tree_count": 17,
+        "unique_optimal_tree_pct": 100.0,
+        "cyclic_triangle_errors": 0,
+        "wormhole_detours": 0,
+        "role_mismatch_errors": 0,
+        "role_sensitive_total": 6,
+        "role_mismatch_rate_pct": 0.0,
+        "fanout_detected": 7,
+        "fanout_total": 7,
+        "fanout_recall_pct": 100.0,
+        "driving_table_hits": 17,
+        "driving_table_acc_pct": 100.0,
+        "cases": [
+          {
+            "id": "S01_tri_writer",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S02_tri_owner",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S03_tri_store_asof_owner",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "store_sales_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S04_tri_visit_owner",
+            "status": "unique",
+            "edge_names": [
+              "store_sales_employee_no__person_employee_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S05_wh_order_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S06_wh_order_prod_person",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "person",
+            "driving_ok": true
+          },
+          {
+            "id": "S07_wh_person_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_employee_no__person_employee_no",
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S08_tri_morder_writer",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_employee_no__person_employee_no",
+              "metric_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S09_wh_morder_prod_store",
+            "status": "unique",
+            "edge_names": [
+              "metric_order_store_no__store_store_no",
+              "sales_order_product_no__product_product_no",
+              "sales_order_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S10_fan_rep_l3",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S11_fan_rep_l4",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_atlas_l4_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S12_fan_rep_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_rep_asof_employee_no__person_employee_no",
+              "metric_rep_sku_asof_employee_no__person_employee_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_rep_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S13_fan_store_sku",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "metric_store_sku_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "metric_store_asof",
+            "driving_ok": true
+          },
+          {
+            "id": "S14_zero_visit_store",
+            "status": "unique",
+            "edge_names": [
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S15_chasm_two_arm_a13",
+            "status": "unique",
+            "edge_names": [
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S16_chasm_four_table_a15",
+            "status": "unique",
+            "edge_names": [
+              "metric_store_asof_store_no__store_store_no",
+              "sales_order_store_no__store_store_no",
+              "visit_event_store_no__store_store_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": true,
+            "driving_table": "store",
+            "driving_ok": true
+          },
+          {
+            "id": "S17_pair_sku_pair",
+            "status": "unique",
+            "edge_names": [
+              "metric_sku_pair_product_no_a__product_product_no",
+              "metric_sku_pair_product_no_b__product_product_no"
+            ],
+            "is_optimal_tree": true,
+            "is_cyclic": false,
+            "is_wormhole_detour": false,
+            "fanout_detected": false,
+            "driving_table": "product",
+            "driving_ok": true
+          }
+        ]
+      }
+    ]
+  },
+  "table2b_retrieval": {
+    "n_cards_mp": 463,
+    "arms": [
+      {
+        "arm": "1. Pure Flat BM25 (Raw Comment, 1:1:1)",
+        "arm_code": "flat_bm25_raw",
+        "sbiz_37_rec_hits": 29,
+        "sbiz_37_total": 37,
+        "sbiz_37_rec_pct": 78.4,
+        "synonym_20_recall3_hits": 5,
+        "synonym_20_total": 20,
+        "synonym_20_recall3_pct": 25.0,
+        "negation_16_inversions": 9,
+        "negation_16_total": 16,
+        "negation_16_inversion_rate_pct": 56.3,
+        "negation_16_clean_hit_pct": 31.3
+      },
+      {
+        "arm": "2. Pure Dense Vector (Raw Comment, bge-small-zh-v1.5)",
+        "arm_code": "pure_dense_raw",
+        "sbiz_37_rec_hits": 34,
+        "sbiz_37_total": 37,
+        "sbiz_37_rec_pct": 91.9,
+        "synonym_20_recall3_hits": 14,
+        "synonym_20_total": 20,
+        "synonym_20_recall3_pct": 70.0,
+        "negation_16_inversions": 4,
+        "negation_16_total": 16,
+        "negation_16_inversion_rate_pct": 25.0,
+        "negation_16_clean_hit_pct": 68.8
+      },
+      {
+        "arm": "3. Raw Hybrid (BM25 + Vector w/o Negation Strip)",
+        "arm_code": "raw_hybrid",
+        "sbiz_37_rec_hits": 35,
+        "sbiz_37_total": 37,
+        "sbiz_37_rec_pct": 94.6,
+        "synonym_20_recall3_hits": 11,
+        "synonym_20_total": 20,
+        "synonym_20_recall3_pct": 55.0,
+        "negation_16_inversions": 5,
+        "negation_16_total": 16,
+        "negation_16_inversion_rate_pct": 31.3,
+        "negation_16_clean_hit_pct": 68.8
+      },
+      {
+        "arm": "4. Pure Disjoint 3-Tier BM25F (5:2:1, w/o Vector)",
+        "arm_code": "disjoint_bm25f_only",
+        "sbiz_37_rec_hits": 34,
+        "sbiz_37_total": 37,
+        "sbiz_37_rec_pct": 91.9,
+        "synonym_20_recall3_hits": 9,
+        "synonym_20_total": 20,
+        "synonym_20_recall3_pct": 45.0,
+        "negation_16_inversions": 0,
+        "negation_16_total": 16,
+        "negation_16_inversion_rate_pct": 0.0,
+        "negation_16_clean_hit_pct": 68.8
+      },
+      {
+        "arm": "5. SteinerMart Dual-View Hybrid (5:2:1 BM25F + Neg-Stripped Vector)",
+        "arm_code": "steinermart_full",
+        "sbiz_37_rec_hits": 35,
+        "sbiz_37_total": 37,
+        "sbiz_37_rec_pct": 94.6,
+        "synonym_20_recall3_hits": 16,
+        "synonym_20_total": 20,
+        "synonym_20_recall3_pct": 80.0,
+        "negation_16_inversions": 0,
+        "negation_16_total": 16,
+        "negation_16_inversion_rate_pct": 0.0,
+        "negation_16_clean_hit_pct": 81.3
+      }
+    ]
+  },
+  "table3a_token_and_gates": {
+    "tokenizer": "qwen2.5-bpe-offline (vocab=151665)",
+    "prompt_compression_stages": [
+      {
+        "stage": "Stage 0: Baseline Full-DDL + Inline Product Map (S3 + PDMAP)",
+        "nld_policy_tokens": 1954,
+        "s2_tokens": 219,
+        "sbiz_tokens": 1220,
+        "s3_pdmap_tokens": 17800,
+        "s4_tokens": 859,
+        "s5_tokens": 2183,
+        "s7_tokens": 0,
+        "total_persistent_tokens": 24235,
+        "reduction_pct": 0.0
+      },
+      {
+        "stage": "Stage 1: Compile-Time S7 Catalog Replaces S3 DDL (Keep PDMAP + Full S7)",
+        "nld_policy_tokens": 1954,
+        "s2_tokens": 219,
+        "sbiz_tokens": 1220,
+        "s3_pdmap_tokens": 1159,
+        "s4_tokens": 859,
+        "s5_tokens": 2183,
+        "s7_tokens": 2730,
+        "total_persistent_tokens": 10324,
+        "reduction_pct": 57.4
+      },
+      {
+        "stage": "Stage 2: On-Demand PDMAP + Closure-Pruned S7 Tables (Drop Rels)",
+        "nld_policy_tokens": 1954,
+        "s2_tokens": 219,
+        "sbiz_tokens": 1220,
+        "s3_pdmap_tokens": 0,
+        "s4_tokens": 859,
+        "s5_tokens": 2183,
+        "s7_tokens": 1616,
+        "total_persistent_tokens": 8051,
+        "reduction_pct": 66.8
+      },
+      {
+        "stage": "Stage 3: Production SteinerMart Slim Stack (SOP-Only S7 + Dual Gates)",
+        "nld_policy_tokens": 1954,
+        "s2_tokens": 219,
+        "sbiz_tokens": 1220,
+        "s3_pdmap_tokens": 0,
+        "s4_tokens": 859,
+        "s5_tokens": 2183,
+        "s7_tokens": 451,
+        "total_persistent_tokens": 6886,
+        "reduction_pct": 71.6
+      }
+    ],
+    "s7_measured_tokens": {
+      "s7_yaml_raw": 5099,
+      "s7_full_map_with_tables_and_rels": 2730,
+      "s7_tables_only_no_rels": 1616,
+      "s7_sop_only": 361,
+      "mart_slim_map_runtime": 451,
+      "s3_full_ddl_on_demand": 16641,
+      "pdmap_on_demand": 1159
+    },
+    "pre_execution_gates_verification": {
+      "table_gate_hallucination_interception": "10/10 (100.0%)",
+      "join_gate_accuracy": "10/10 (100.0%)",
+      "grain_gate_accuracy": "10/10 (100.0%)"
+    }
+  },
+  "operator_latency_profile": {
+    "n_warm_iterations": 50,
+    "schema_nodes": 31,
+    "schema_relationships": 29,
+    "schema_directed_edges": 58,
+    "pillar1_preprocess_ms": 52.29,
+    "pillar2_hybrid_search_ms": 92.47,
+    "pillar3_closure_in_memory_ms": 2.9,
+    "pillar3_closure_with_s7_load_ms": 36.25,
+    "pillar4_pre_gates_ms": 0.021,
+    "total_warm_pipeline_ms": 147.68,
+    "total_cold_pipeline_ms": 181.03
+  }
+}

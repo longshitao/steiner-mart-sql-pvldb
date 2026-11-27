@@ -1,0 +1,85 @@
+% Vector Figure 1: Four Silent Topological Traps in Hybrid Fact-and-Mart Warehouses
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  panel/.style={draw=black!38, rounded corners=3pt, fill=black!2},
+  fact/.style={draw=blue!65!black, fill=blue!7, rounded corners=2pt, minimum height=14pt, inner sep=2.5pt, font=\scriptsize\ttfamily},
+  dim/.style={draw=black!70, fill=white, rounded corners=2pt, minimum height=14pt, inner sep=2.5pt, font=\scriptsize\ttfamily},
+  mart/.style={draw=orange!75!black, fill=orange!12, rounded corners=2pt, minimum height=14pt, inner sep=2.5pt, font=\scriptsize\ttfamily},
+  badedge/.style={->, thick, dashed, red!75!black},
+  goodedge/.style={->, very thick, green!48!black},
+  tag/.style={font=\scriptsize, inner sep=1.2pt}
+]
+
+% ---------------- Panel (a): TRAP-1 Dual-Role Triangle ----------------
+\begin{scope}[shift={(0,0)}]
+  \draw[panel] (0,0) rectangle (5.25,3.55);
+  \node[anchor=north west, font=\footnotesize\bfseries] at (0.14,3.45) {(a) TRAP-1: Dual-Role Triangle};
+
+  \node[fact] (so1) at (1.25,2.35) {sales\_order};
+  \node[dim]  (st1) at (4.10,2.35) {store};
+  \node[dim]  (pe1) at (2.68,1.12) {person};
+
+  \draw[goodedge] (so1) -- node[above, tag] {$\bot$ ($w_{\text{fwd}}{=}1$)} (st1);
+  \draw[goodedge] (so1) -- node[left, tag, xshift=-3pt] {\texttt{writer} ($r_q$)} (pe1);
+  \draw[badedge]  (st1) -- node[right, tag, xshift=2pt, text=red!75!black] {\texttt{owner} ($+\lambda_{\text{role}}$)} (pe1);
+
+  \node[anchor=south, font=\scriptsize, align=center] at (2.62,0.06) {Unweighted: 3-edge cycle\\SteinerMart: 2-edge tree matching $r_q$};
+\end{scope}
+
+% ---------------- Panel (b): TRAP-2 Wormhole Detour ----------------
+\begin{scope}[shift={(5.55,0)}]
+  \draw[panel] (0,0) rectangle (5.30,3.55);
+  \node[anchor=north west, font=\footnotesize\bfseries] at (0.14,3.45) {(b) TRAP-2: Wormhole Detour};
+
+  \node[mart] (wm)  at (2.65,2.76) {metric\_sku\_best ($m{\notin}S$)};
+  \node[dim]  (pr2) at (0.92,1.80) {product};
+  \node[dim]  (st2) at (4.38,1.80) {store};
+  \node[fact] (so2) at (2.65,0.98) {sales\_order ($f{\in}S$)};
+
+  \draw[badedge]  (wm) -- node[above left, tag, text=red!75!black] {$\omega{=}1\ ({+}\lambda_{\text{wh}})$} (pr2);
+  \draw[badedge]  (wm) -- node[above right, tag, text=red!75!black] {$+\lambda_{\text{sum}}$} (st2);
+  \draw[goodedge] (so2) -- node[below left, tag, text=green!45!black] {$w_{\text{fwd}}{=}1$} (pr2);
+  \draw[goodedge] (so2) -- node[below right, tag, text=green!45!black] {$w_{\text{fwd}}{=}1$} (st2);
+
+  \node[anchor=south, font=\scriptsize, align=center] at (2.65,0.06) {Regime II ($m{\notin}S$): cost $18.0 \gg 3.0$\\Blocks stranger-mart shortcut};
+\end{scope}
+
+% ---------------- Panel (c): TRAP-3 Cross-Grain / Chasm ----------------
+\begin{scope}[shift={(11.15,0)}]
+  \draw[panel] (0,0) rectangle (5.45,3.55);
+  \node[anchor=north west, font=\footnotesize\bfseries] at (0.14,3.45) {(c) TRAP-3: Cross-Grain Fan-Out};
+
+  \node[dim]  (hub) at (2.72,2.74) {person (Hub $h$)};
+  \node[mart] (m1)  at (1.05,1.20) {metric\_rep};
+  \node[mart] (m2)  at (4.20,1.20) {metric\_rep\_atlas};
+
+  \draw[badedge] (hub) -- node[above left, tag, text=red!75!black] {$1{:}N$ ($2.0$)} (m1);
+  \draw[badedge] (hub) -- node[above right, tag, text=red!75!black] {$1{:}N$ ($2.0$)} (m2);
+  \draw[<->, dotted, thick, red!75!black] (m1) -- node[above, tag, text=red!75!black] {$n_1{\times}n_2$} (m2);
+
+  \node[anchor=south, font=\scriptsize, align=center] at (2.72,0.06) {$\Delta_{\text{fanout}}(T) = \sum w_{\text{dir}} - |E_T| \ge 1$\\Emits pre-aggregation $\gamma_{\mathsf{PK}(h)}$};
+\end{scope}
+
+% ---------------- Panel (d): TRAP-4 Zero-Entity Drop ----------------
+\begin{scope}[shift={(16.90,0)}]
+  \draw[panel] (0,0) rectangle (5.15,3.55);
+  \node[anchor=north west, font=\footnotesize\bfseries] at (0.14,3.45) {(d) TRAP-4: Zero-Entity Drop};
+
+  \node[dim]  (st4) at (1.22,2.02) {store};
+  \node[fact] (ve4) at (3.82,2.02) {visit\_event};
+
+  \draw[goodedge] (st4) to[bend left=24] node[above, tag, text=green!45!black] {\texttt{LEFT JOIN} (Keep 0)} (ve4);
+  \draw[badedge]  (ve4) to[bend left=24] node[below, tag, text=red!75!black] {\texttt{INNER JOIN} (Drops 0)} (st4);
+
+  \node[anchor=south, font=\scriptsize, align=center] at (2.57,0.06) {Elects \texttt{can\_drive=1} root (\texttt{store})\\Preserves unvisited master entities};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\caption{Four silent topological failure modes in hybrid fact-and-mart schemas (\texttt{VSR = 100\%}, zero SQL runtime errors) versus SteinerMart resolution: (a) dual-role attribution triangles, (b) unintended summary-mart wormhole detours ($m \notin S$), (c) cross-grain and two-arm Chasm fan-out, and (d) zero-record master entity dropping.}
+\label{fig:hybrid_traps}
+\end{figure*}
