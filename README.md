@@ -44,24 +44,28 @@ steiner-mart-sql/
 │       └── result_briefing_agent.py# Result Briefing Sub-Agent
 ├── benchmarks/
 │   ├── run_operator_ablations.py   # Deterministic Operator Ablations (Tables 1, 2B, 3A)
-│   ├── run_e2e_ablation_matrix.py  # Track A Controlled 10-Arm E2E Ablation & Cross-Backbone Suite (Tables 2A, 3B)
-│   ├── export_paper_tables.py      # Automated JSON -> Booktabs LaTeX & Markdown Table Exporter
+│   ├── run_e2e_ablation_matrix.py  # Track A Controlled 10-Arm E2E Ablation, Cross-Backbone & Held-Out Suite (Tables 2A, 3B, 5)
+│   ├── run_enterprise_sota_eval.py # Enterprise SOTA Head-to-Head (DAIL-SQL, DIN-SQL, MAC-SQL, CHESS+CJK vs. SteinerMart; Table 6D-E)
+│   ├── external_baselines/         # Pinned Open-Source Baseline Adapters (DAIL-SQL, DIN-SQL, MAC-SQL, CHESS IR+SS+CG)
+│   ├── export_paper_tables.py      # Automated JSON -> Booktabs LaTeX & Markdown Table Exporter (Tables 1-6)
 │   ├── export_paper_figures.py     # Automated JSON -> IEEE Vector PDF Figure Exporter (Figure 3)
 │   ├── results/                    # Recorded Structured JSON Evaluation Logs (Zero Manual Edits)
-│   └── bird_mart_aug/              # Track B Synthetic Benchmark: BIRD-HybridMart (60 Queries, 3 Domains, 7 Arms: B1-B5, B2g, B4g)
+│   └── bird_mart_aug/              # Track B BIRD-HybridMart (60q) + Real BIRD Dev (1,532q) & Spider 2.0-Lite (135q) Pipelines (Tables 4, 6A-C)
 ├── tests/
-│   ├── orm_mart/                   # Enterprise Noodle Warehouse Slice (mart_slice_mp.duckdb), M1-M64 Scenarios & Harness
+│   ├── orm_mart/                   # Enterprise Noodle Warehouse Slice (mart_slice_mp.duckdb), M1-M64 & Blind H1-H24 Scenarios & Harness
 │   ├── orm_code_graph/             # Shared Harness Primitives & Unweighted Graph Baseline (resolve_join_closure.py)
-│   ├── test_steinermart_theorems.py# Property-Based & Tightness Counterexample Tests for Theorems 1-2 & Propositions 1-2
+│   ├── test_steinermart_theorems.py# Property-Based & Tightness Counterexample Tests for Propositions 1-4
 │   ├── test_bird_hybrid_mart.py    # Synthetic BIRD-HybridMart Schema, Gold SQL & Trap Tests
 │   └── test_ablation_config.py     # Non-Intrusive Runtime Ablation Context Tests
 ├── paper/
 │   ├── paper_main_pvldb.tex        # Official PVLDB Vol. 20 (acmart.cls + pvldb.sty) Manuscript
-│   ├── paper_main_pvldb.pdf        # Compiled Camera-Ready / Review PVLDB Manuscript PDF (12 pages)
-│   ├── references.bib              # Verified BibTeX Bibliography for ACM-Reference-Format
+│   ├── paper_main_pvldb.pdf        # Compiled PVLDB Manuscript PDF (12 pages main text + references)
+│   ├── paper_main_IEEEtran.tex     # IEEE Conference (IEEEtran.cls, ICDE) Manuscript
+│   ├── paper_main_IEEEtran.pdf     # Compiled IEEEtran Manuscript PDF (12 pages main text + references)
+│   ├── references.bib              # Verified BibTeX Bibliography
 │   ├── EXPERIMENT_RESULTS.md       # Auto-Generated Empirical Ledger & Reproduction Commands
 │   ├── figures/                    # TikZ & Matplotlib Vector Figures (fig1, fig2, fig3)
-│   └── tables/                     # Auto-Generated Booktabs LaTeX Tables (table1..table4.tex)
+│   └── tables/                     # Auto-Generated Booktabs LaTeX Tables (table1..table6.tex)
 ├── Dockerfile                      # Air-Gapped Reproducible Artifact Image (Python 3.11 + DuckDB FTS + bge-small-zh)
 ├── pyproject.toml                  # Tiered PEP 621 Dependencies (6 Core Packages + Optional Extras)
 └── scripts/
@@ -84,6 +88,7 @@ All empirical numbers reported in [`paper/paper_main_pvldb.tex`](paper/paper_mai
 | **Table 3B** | Cross-Backbone Generalization & `SLA@30s` (`qwen3.7-max`, `qwen3.7-plus`, `qwen3.7-flash`, `DeepSeek-V4.1-Flash`, `Gemini 3.8 Flash` thinking vs. `nothink`) + Full `M1–M64` Anchor | `benchmarks/run_e2e_ablation_matrix.py --models cross` | `benchmarks/results/e2e_ablation_matrix.json`, `e2e_full64_bare.json`, `e2e_full64_full.json` $\to$ [`paper/tables/table3b_cross_backbone.tex`](paper/tables/table3b_cross_backbone.tex) |
 | **Table 4** | Track B `BIRD-HybridMart` Controlled Post-Seed (Panel A) & Identifier-Free Open-Seed `BIRD-HybridMart-NL` (Panel B) (`60` queries, 7 Arms: `B1`–`B5`, `B2g`, `B4g`) | `benchmarks/bird_mart_aug/run_bird_mart_eval.py` (`--seed-mode oracle_rule` / `open_retrieval`) | `benchmarks/results/bird_hybrid_mart_eval.json`, `bird_hybrid_mart_open_nl.json` $\to$ [`paper/tables/table4_bird_hybrid_mart.tex`](paper/tables/table4_bird_hybrid_mart.tex) |
 | **Table 5** | Blind Held-Out Enterprise Suite (`H1–H24`, engine frozen at tag `heldout-freeze`): Dual-Backbone $2\times 2$ Factorial (`qwen3.7-max` 3 passes, `qwen3.7-flash`, `DeepSeek-V4.1-Flash`) | `benchmarks/run_e2e_ablation_matrix.py --suite heldout` | `benchmarks/results/e2e_heldout.json` $\to$ [`paper/tables/table5_heldout_factorial.tex`](paper/tables/table5_heldout_factorial.tex) |
+| **Table 6** | Unified 5-Panel External & Enterprise SOTA Matrix (`deepseek-flash`, `T=0.0`, `60s` circuit breaker): Full BIRD Dev (`1,532q`), Core 3-DB BIRD (`409q`), Spider 2.0-Lite Local (`135q`), Enterprise `M1–M64` & Blind `H1–H24` across `DAIL-SQL`, `DIN-SQL`, `MAC-SQL`, `CHESS`, and `SteinerMart` | `benchmarks/bird_mart_aug/run_batch1.py`, `run_batch2.py`, `run_batch3.py`, `benchmarks/run_enterprise_sota_eval.py` | `benchmarks/results/batch3_full_external_matrix.json`, `enterprise_sota_baselines.json`, `e2e_full64_deepseek_flash.json` $\to$ [`paper/tables/table6_external_sota.tex`](paper/tables/table6_external_sota.tex) |
 
 ### LiteLLM Gateway & `.env` Model Alias Mapping
 

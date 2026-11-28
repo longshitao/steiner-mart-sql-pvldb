@@ -1,0 +1,8 @@
+{
+  "name": "CHESS",
+  "repo": "https://github.com/ShayanTalaei/CHESS.git",
+  "commit": "3d6e835f858d26885d21d4bc0215aeecf855efbe",
+  "setting": "CHESS_IR_SS_CG",
+  "sampling_count": 1,
+  "temperature": 0.0
+}

@@ -534,7 +534,7 @@ def main() -> int:
         help="oracle_rule: Panel A controlled post-seed; open_retrieval: Panel B open-seed identifier-free BIRD-HybridMart-NL",
     )
     parser.add_argument("--model", default="qwen-max", help="LiteLLM model alias")
-    parser.add_argument("--concurrency", type=int, default=6)
+    parser.add_argument("--concurrency", type=int, default=12)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--operator-only", action="store_true")
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)

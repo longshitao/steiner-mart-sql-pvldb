@@ -1,0 +1,54 @@
+{
+  "records": [
+    {
+      "key": "smoke|dail_sql",
+      "stage": "smoke",
+      "system": "dail_sql",
+      "calls": 1,
+      "generated_sql": "SELECT COUNT(*) FROM account",
+      "valid_sql": true,
+      "ex_match": true,
+      "trap_hit": false,
+      "error": "",
+      "status": "scored"
+    },
+    {
+      "key": "smoke|steinermart",
+      "stage": "smoke",
+      "system": "steinermart",
+      "calls": 1,
+      "generated_sql": "SELECT COUNT(*) FROM account",
+      "valid_sql": true,
+      "ex_match": true,
+      "trap_hit": false,
+      "error": "",
+      "status": "scored"
+    },
+    {
+      "key": "smoke|mac_sql",
+      "stage": "smoke",
+      "system": "mac_sql",
+      "calls": 1,
+      "generated_sql": "SELECT COUNT(*) FROM account",
+      "valid_sql": true,
+      "ex_match": true,
+      "trap_hit": false,
+      "error": "",
+      "status": "scored"
+    },
+    {
+      "key": "smoke|din_sql",
+      "stage": "smoke",
+      "system": "din_sql",
+      "calls": 4,
+      "generated_sql": "**  \n```sql\nSELECT COUNT(*) FROM account;\n```",
+      "valid_sql": true,
+      "ex_match": true,
+      "trap_hit": false,
+      "error": "",
+      "status": "scored"
+    }
+  ],
+  "question": "How many rows are in account?",
+  "gold_sql": "SELECT COUNT(*) FROM account"
+}

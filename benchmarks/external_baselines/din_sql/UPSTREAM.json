@@ -1,0 +1,7 @@
+{
+  "repo": "https://github.com/MohammadrezaPourreza/Few-shot-NL2SQL-with-prompting.git",
+  "commit": "0474801616130413b024fd008b016a190684649e",
+  "script": "DIN-SQL_BIRD.py",
+  "steps": ["schema_linking", "classification", "sql_generation", "self_correction"],
+  "note": "The pinned script loads dev.json and calls GPT at import, so Batch 2 reads its templates and runs the same four steps. It does not rewrite the prompts."
+}

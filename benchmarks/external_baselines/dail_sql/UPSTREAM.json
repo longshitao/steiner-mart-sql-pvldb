@@ -1,0 +1,10 @@
+{
+  "repo": "https://github.com/BeachWang/DAIL-SQL.git",
+  "commit": "2061f68112222083134a0c9e2877961ff315ff44",
+  "self_consistency": false,
+  "temperature": 0.0,
+  "n_samples": 1,
+  "zero_shot_repr": "SQLPrompt",
+  "few_shot_selector": "EUCDISQUESTIONMASK",
+  "note": "Batch 1 does not vendor or patch this checkout. Prompt strings are read from the pinned files. Few-shot selection calls the upstream selector and stops when train rows lack sc_link."
+}

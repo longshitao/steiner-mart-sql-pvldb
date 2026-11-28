@@ -302,7 +302,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=DB_PATH)
     parser.add_argument("--out-queries", type=Path, default=QUERIES_JSON_PATH)
+    parser.add_argument("--bird-sqlite-dir", type=Path)
+    parser.add_argument("--dev-json", type=Path)
+    parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
+    if args.bird_sqlite_dir is not None:
+        from benchmarks.bird_mart_aug.run_batch1 import DEFAULT_OUT, prepare
+
+        out = args.out_dir or DEFAULT_OUT
+        if args.dev_json is None:
+            parser.error("--bird-sqlite-dir requires --dev-json")
+        info = prepare(args.bird_sqlite_dir, args.dev_json, out)
+        print(json.dumps(info["freeze"]["counts"], ensure_ascii=False))
+        return 0
 
     info = build_database(args.db, args.out_queries)
     print(f"[OK] Built BIRD-HybridMart database: {json.dumps(info, ensure_ascii=False)}")

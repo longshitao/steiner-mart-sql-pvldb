@@ -499,8 +499,8 @@ def main() -> int:
     parser.add_argument(
         "--concurrency",
         type=int,
-        default=4,
-        help="Number of concurrent scenarios per arm (default: 4)",
+        default=12,
+        help="Number of concurrent scenarios per arm (default: 12)",
     )
     parser.add_argument(
         "--resume",

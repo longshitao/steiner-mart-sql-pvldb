@@ -226,3 +226,39 @@
 - **Overall Four-Pillar Out-of-Sample Gain (`Bare H0 -> Full H3`, 3-Run Majority `TA`)**: `13/24 (54.2%, 95% CI [35.1%, 72.1%])` $\to$ **`19/24 (79.2%, 95% CI [59.5%, 90.8%])`**, `+6/-0` (`+['h4', 'h9', 'h10', 'h19', 'h20', 'h23']` / `-[]`), two-sided exact McNemar **`p = 0.03125`**.
 - **DeepSeek-V4.1-Flash Out-of-Sample Gain (`Bare -> Full`, `SQL-EX` = `TA`)**: `15/24 (62.5%, 95% CI [42.7%, 78.8%])` $\to$ **`19/24 (79.2%, 95% CI [59.5%, 90.8%])`**, `+4/-0` (`+['h4', 'h19', 'h20', 'h23']` / `-[]`), two-sided exact McNemar **`p = 0.125`**.
 - **qwen3.7-flash Out-of-Sample Gain (`Bare -> Full`, `TA`)**: `11/24 (45.8%, 95% CI [27.9%, 64.9%])` $\to$ **`14/24 (58.3%, 95% CI [38.8%, 75.5%])`**, `+7/-4` (`+['h4', 'h5', 'h7', 'h13', 'h16', 'h19', 'h20']` / `-['h3', 'h12', 'h18', 'h22']`), two-sided exact McNemar **`p = 0.5488`**.
+
+---
+
+## 9. Table 6: Head-to-Head Evaluation Against Pinned SOTA Pipelines (`DeepSeek-V4.1-Flash`, `T=0.0`, 60s Circuit Breaker)
+
+### 9.1 Public English Benchmarks (`BIRD Dev` Official Set-EX & `Spider 2.0-Lite` Official DataFrame EX, Zero Domain Lexicon)
+
+| Panel | System | N | Orig. EX (%) | Hyb. EX (%) | Hyb. 1-Shot (%) | Hyb. SLA@30s (%) | Hyb. VSR (%) | Avg Rev. | Avg Latency (s) | Mart Traps | Avg API Tokens |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BIRD 11-DB Full | DAIL-SQL (5-shot) | 1532 | 40.47% | **38.45%** | 38.45% | 38.45% | 95.4% | 0.00 | 1.59s | 8 | 2,440 |
+| BIRD 11-DB Full | **SteinerMart (Ours)** | 1532 | 58.55% | **58.36%** | 54.05% | 58.29% | 99.3% | 0.31 | 7.16s | 1 | 40,393 |
+| BIRD 3-DB Core | DAIL-SQL (5-shot) | 409 | 34.96% | **34.47%** | 34.47% | 34.47% | 94.6% | 0.00 | 1.85s | 0 | 3,616 |
+| BIRD 3-DB Core | DIN-SQL | 409 | 54.52% | **54.28%** | 52.57% | 54.28% | 98.8% | 0.07 | 5.71s | 0 | 41,581 |
+| BIRD 3-DB Core | MAC-SQL | 409 | 57.46% | **57.70%** | 54.52% | 57.70% | 99.5% | 0.12 | 2.86s | 2 | 11,088 |
+| BIRD 3-DB Core | CHESS (Pinned IR+SS+CG) | 409 | 58.68% | **59.41%** | 57.95% | 59.17% | 100.0% | 0.04 | 7.14s | 1 | 25,431 |
+| BIRD 3-DB Core | **SteinerMart (Ours)** | 409 | 58.92% | **57.95%** | 55.01% | 57.95% | 100.0% | 0.20 | 6.70s | 0 | 38,661 |
+| Spider 2.0-Lite | DAIL-SQL (0-shot) | 135 | 29.63% | **33.33%** | 33.33% | 33.33% | 80.7% | 0.00 | 2.80s | 0 | 3,099 |
+| Spider 2.0-Lite | DIN-SQL | 135 | 31.11% | **30.37%** | 25.19% | 30.37% | 84.4% | 0.30 | 10.73s | 0 | 34,963 |
+| Spider 2.0-Lite | MAC-SQL | 135 | 34.81% | **35.56%** | 28.89% | 34.81% | 95.6% | 0.33 | 11.04s | 0 | 13,103 |
+| Spider 2.0-Lite | CHESS (Pinned IR+SS+CG) | 135 | 40.00% | **35.56%** | 30.37% | 34.81% | 92.6% | 0.20 | 11.82s | 0 | 22,691 |
+| Spider 2.0-Lite | **SteinerMart (Ours)** | 135 | 42.96% | **40.74%** | 20.74% | 40.00% | 94.1% | 1.58 | 13.03s | 1 | 63,129 |
+
+### 9.2 Chinese Enterprise Hybrid Warehouse (`mart_slice_mp`, 31 Tables, 524 Columns: `M1–M64` & Blind Held-Out `H1–H24`)
+
+| Suite | System | SQL-Only EX (%) | All-Scenario EX (%) | 1-Shot (%) | SLA@30s (%) | VSR (%) | Avg Rev. | Avg Latency (s) | Uncached / Unique Episode Tokens |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `M1–M64` (60 SQL / 64 All) | DAIL-SQL (0-shot) | 41/60 (68.33%) | **41/64 (64.06%)** | 64.06% | 64.06% | 93.8% | 0.00 | 2.53s | 19,511 |
+| `M1–M64` (60 SQL / 64 All) | DIN-SQL | 37/60 (61.67%) | **37/64 (57.81%)** | 29.69% | 57.81% | 92.2% | 0.55 | 8.83s | 235,169 |
+| `M1–M64` (60 SQL / 64 All) | MAC-SQL | 34/60 (56.67%) | **34/64 (53.12%)** | 45.31% | 53.12% | 95.3% | 0.48 | 12.96s | 53,176 |
+| `M1–M64` (60 SQL / 64 All) | CHESS (Pinned IR+SS+CG + CJK) | 35/60 (58.33%) | **35/64 (54.69%)** | 48.44% | 54.69% | 100.0% | 0.11 | 11.81s | 71,148 |
+| `M1–M64` (60 SQL / 64 All) | **SteinerMart (Ours)** | 52/60 (86.67%) | **56/64 (87.50%)** | 75.00% | 79.69% | 98.4% | 0.20 | 18.24s | 82,261 (18,156 unique) |
+| `H1–H24` Blind (22 SQL / 24 All) | DAIL-SQL (0-shot) | 14/22 (63.64%) | **14/24 (58.33%)** | 58.33% | 58.33% | 91.7% | 0.00 | 2.04s | 19,387 |
+| `H1–H24` Blind (22 SQL / 24 All) | DIN-SQL | 15/22 (68.18%) | **15/24 (62.50%)** | 45.83% | 62.50% | 91.7% | 0.42 | 8.44s | 235,341 |
+| `H1–H24` Blind (22 SQL / 24 All) | MAC-SQL | 18/22 (81.82%) | **18/24 (75.00%)** | 75.00% | 75.00% | 100.0% | 0.29 | 12.39s | 48,770 |
+| `H1–H24` Blind (22 SQL / 24 All) | CHESS (Pinned IR+SS+CG + CJK) | 16/22 (72.73%) | **16/24 (66.67%)** | 66.67% | 66.67% | 100.0% | 0.00 | 10.57s | 64,626 |
+| `H1–H24` Blind (22 SQL / 24 All) | **SteinerMart (Ours)** | 17/22 (77.27%) | **19/24 (79.17%)** | 62.50% | 79.17% | 100.0% | 0.29 | 10.70s | 85,630 (17,994 unique) |

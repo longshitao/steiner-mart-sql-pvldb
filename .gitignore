@@ -23,6 +23,15 @@ venv/
 tests/orm_mart/models/_review_stack/
 tests/orm_code_graph/models/_review_stack/
 benchmarks/outputs/
+benchmarks/external_baselines/dail_sql/upstream/
+benchmarks/external_baselines/mac_sql/upstream/
+benchmarks/external_baselines/din_sql/upstream/
+benchmarks/external_baselines/chess/upstream/
+benchmarks/bird_mart_aug/real_bird_out/
+benchmarks/bird_mart_aug/batch2_out/
+benchmarks/bird_mart_aug/batch3_out/
+benchmarks/bird_mart_aug/enterprise_out/
+benchmarks/bird_mart_aug/pre_fair_fix_backup/
 .code-review-graph/
 .cursor/
 paper/submission/

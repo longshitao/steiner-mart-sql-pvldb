@@ -1,0 +1,9 @@
+{
+  "repo": "https://github.com/wbbeyourself/MAC-SQL.git",
+  "commit": "31a9df5e0d520be4769be57a4b9022e5e34a14f4",
+  "dataset_name": "bird",
+  "use_gold_schema": false,
+  "without_selector": false,
+  "lazy": true,
+  "note": "Batch 2 drives Selector, Decomposer, and Refiner from this checkout. Gold schema is off. The model call is replaced; the prompts and the agent order are not."
+}

@@ -472,6 +472,8 @@ def _render_markdown_summary(
     heldout: dict[str, Any] | None = None,
     deepwater: dict[str, Any] | None = None,
     bird_open: dict[str, Any] | None = None,
+    ext_matrix: dict[str, Any] | None = None,
+    ent_sota: dict[str, Any] | None = None,
 ) -> str:
     t1 = data["table1_join_closure"]
     t2b = data["table2b_retrieval"]
@@ -911,6 +913,86 @@ def _render_markdown_summary(
                 md.extend(paired_lines)
                 md.append("")
 
+    if ext_matrix and ext_matrix.get("summary"):
+        s_ext = ext_matrix["summary"]
+        md.extend(
+            [
+                "---",
+                "",
+                "## 9. Table 6: Head-to-Head Evaluation Against Pinned SOTA Pipelines (`DeepSeek-V4.1-Flash`, `T=0.0`, 60s Circuit Breaker)",
+                "",
+                "### 9.1 Public English Benchmarks (`BIRD Dev` Official Set-EX & `Spider 2.0-Lite` Official DataFrame EX, Zero Domain Lexicon)",
+                "",
+                "| Panel | System | N | Orig. EX (%) | Hyb. EX (%) | Hyb. 1-Shot (%) | Hyb. SLA@30s (%) | Hyb. VSR (%) | Avg Rev. | Avg Latency (s) | Mart Traps | Avg API Tokens |",
+                "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        panel_defs = [
+            ("BIRD 11-DB Full", "bird_11db", ("dail_sql", "steinermart"), False),
+            ("BIRD 3-DB Core", "bird_3db", ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart"), False),
+            ("Spider 2.0-Lite", "spider2_lite", ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart"), True),
+        ]
+        for p_title, p_key, order, is_sp in panel_defs:
+            pmap = s_ext.get(p_key) or {}
+            for sk in order:
+                orig = (pmap.get(sk) or {}).get("original") or {}
+                hyb = (pmap.get(sk) or {}).get("hybrid") or {}
+                if not orig.get("n") or not hyb.get("n"):
+                    continue
+                sname = {
+                    "dail_sql": "DAIL-SQL (0-shot)" if is_sp else "DAIL-SQL (5-shot)",
+                    "din_sql": "DIN-SQL",
+                    "mac_sql": "MAC-SQL",
+                    "chess": "CHESS (Pinned IR+SS+CG)",
+                    "steinermart": "**SteinerMart (Ours)**",
+                }[sk]
+                md.append(
+                    f"| {p_title} | {sname} | {hyb['n']} | {orig['ex_pct']:.2f}% | "
+                    f"**{hyb['ex_pct']:.2f}%** | {hyb['oneshot_pct']:.2f}% | {hyb['sla30_pct']:.2f}% | "
+                    f"{hyb['vsr_pct']:.1f}% | {hyb['avg_rewrites']:.2f} | {hyb['avg_s']:.2f}s | "
+                    f"{hyb['trap_hits']} | {hyb['avg_tokens']:,} |"
+                )
+        md.append("")
+
+        if ent_sota and ent_sota.get("summary"):
+            es = ent_sota["summary"]
+            md.extend(
+                [
+                    "### 9.2 Chinese Enterprise Hybrid Warehouse (`mart_slice_mp`, 31 Tables, 524 Columns: `M1–M64` & Blind Held-Out `H1–H24`)",
+                    "",
+                    "| Suite | System | SQL-Only EX (%) | All-Scenario EX (%) | 1-Shot (%) | SLA@30s (%) | VSR (%) | Avg Rev. | Avg Latency (s) | Uncached / Unique Episode Tokens |",
+                    "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                ]
+            )
+            for suite_title, k_sql, k_all in [
+                ("`M1–M64` (60 SQL / 64 All)", "m64_sql60", "m64_all64"),
+                ("`H1–H24` Blind (22 SQL / 24 All)", "h24_sql22", "h24_all24"),
+            ]:
+                for sk in ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart"):
+                    ms = (es.get(k_sql) or {}).get(sk) or {}
+                    ma = (es.get(k_all) or {}).get(sk) or {}
+                    if not ms.get("n") or not ma.get("n"):
+                        continue
+                    sname = {
+                        "dail_sql": "DAIL-SQL (0-shot)",
+                        "din_sql": "DIN-SQL",
+                        "mac_sql": "MAC-SQL",
+                        "chess": "CHESS (Pinned IR+SS+CG + CJK)",
+                        "steinermart": "**SteinerMart (Ours)**",
+                    }[sk]
+                    tok_str = (
+                        f"{ma['avg_tokens']:,} ({ma['avg_unique_episode_tokens']:,} unique)"
+                        if sk == "steinermart"
+                        else f"{ma['avg_tokens']:,}"
+                    )
+                    md.append(
+                        f"| {suite_title} | {sname} | {ms['ex_hits']}/{ms['n']} ({ms['ex_pct']:.2f}%) | "
+                        f"**{ma['ex_hits']}/{ma['n']} ({ma['ex_pct']:.2f}%)** | {ma['oneshot_pct']:.2f}% | "
+                        f"{ma['sla30_pct']:.2f}% | {ma['vsr_pct']:.1f}% | {ma['avg_rewrites']:.2f} | "
+                        f"{ma['avg_s']:.2f}s | {tok_str} |"
+                    )
+            md.append("")
+
     return "\n".join(md)
 
 
@@ -1080,6 +1162,118 @@ def _render_table5_heldout_latex(heldout: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _render_table6_sota_latex(
+    ext_matrix: dict[str, Any],
+    ent_sota: dict[str, Any] | None = None,
+) -> str:
+    """Render unified 5-panel Table 6 across BIRD, Spider 2.0-Lite, and Enterprise `M1–M64` / `H1–H24`."""
+    s_ext = ext_matrix["summary"]
+    bird_labels = {
+        "dail_sql": "DAIL-SQL (5-shot)",
+        "din_sql": "DIN-SQL",
+        "mac_sql": "MAC-SQL",
+        "chess": "CHESS (Pinned $\\text{IR+SS+CG}$)",
+        "steinermart": "\\textbf{SteinerMart (Ours)}",
+    }
+    spider_labels = {**bird_labels, "dail_sql": "DAIL-SQL (0-shot)"}
+    ent_labels = {
+        "dail_sql": "DAIL-SQL (0-shot)",
+        "din_sql": "DIN-SQL",
+        "mac_sql": "MAC-SQL",
+        "chess": "CHESS (Pinned $\\text{IR+SS+CG}$+CJK)",
+        "steinermart": "\\textbf{SteinerMart (Ours)}$^\\ddagger$",
+    }
+
+    def _fmt_pub_panel(panel_map: dict[str, Any], order: tuple[str, ...], labels: dict[str, str]) -> list[str]:
+        valid = [
+            sk
+            for sk in order
+            if (panel_map.get(sk) or {}).get("original", {}).get("n")
+            and (panel_map.get(sk) or {}).get("hybrid", {}).get("n")
+        ]
+        m_orig = max((panel_map[sk]["original"]["ex_pct"] for sk in valid), default=-1.0)
+        m_hyb = max((panel_map[sk]["hybrid"]["ex_pct"] for sk in valid), default=-1.0)
+        m_one = max((panel_map[sk]["hybrid"]["oneshot_pct"] for sk in valid), default=-1.0)
+        m_sla = max((panel_map[sk]["hybrid"]["sla30_pct"] for sk in valid), default=-1.0)
+        rows: list[str] = []
+        for sk in valid:
+            orig = panel_map[sk]["original"]
+            hyb = panel_map[sk]["hybrid"]
+            c1 = f"\\textbf{{{orig['ex_pct']:.2f}}}" if orig["ex_pct"] == m_orig else f"{orig['ex_pct']:.2f}"
+            c2 = f"\\textbf{{{hyb['ex_pct']:.2f}}}" if hyb["ex_pct"] == m_hyb else f"{hyb['ex_pct']:.2f}"
+            c3 = f"\\textbf{{{hyb['oneshot_pct']:.2f}}}" if hyb["oneshot_pct"] == m_one else f"{hyb['oneshot_pct']:.2f}"
+            c4 = f"\\textbf{{{hyb['sla30_pct']:.2f}}}" if hyb["sla30_pct"] == m_sla else f"{hyb['sla30_pct']:.2f}"
+            tok_k = f"{hyb['avg_tokens'] / 1000.0:.1f}"
+            rows.append(
+                f"{labels[sk]} & {c1} & {c2} & {c3} & {c4} & "
+                f"{hyb['vsr_pct']:.1f} & {hyb['avg_rewrites']:.2f} & {hyb['avg_s']:.1f} & {hyb['trap_hits']} & {tok_k} \\\\"
+            )
+        return rows
+
+    def _fmt_ent_panel(sql_map: dict[str, Any], all_map: dict[str, Any], order: tuple[str, ...]) -> list[str]:
+        valid = [sk for sk in order if (sql_map.get(sk) or {}).get("n") and (all_map.get(sk) or {}).get("n")]
+        m_sql = max((sql_map[sk]["ex_pct"] for sk in valid), default=-1.0)
+        m_all = max((all_map[sk]["ex_pct"] for sk in valid), default=-1.0)
+        m_one = max((all_map[sk]["oneshot_pct"] for sk in valid), default=-1.0)
+        m_sla = max((all_map[sk]["sla30_pct"] for sk in valid), default=-1.0)
+        rows: list[str] = []
+        for sk in valid:
+            ms = sql_map[sk]
+            ma = all_map[sk]
+            c1 = f"\\textbf{{{ms['ex_pct']:.2f}}}" if ms["ex_pct"] == m_sql else f"{ms['ex_pct']:.2f}"
+            c2 = f"\\textbf{{{ma['ex_pct']:.2f}}}" if ma["ex_pct"] == m_all else f"{ma['ex_pct']:.2f}"
+            c3 = f"\\textbf{{{ma['oneshot_pct']:.2f}}}" if ma["oneshot_pct"] == m_one else f"{ma['oneshot_pct']:.2f}"
+            c4 = f"\\textbf{{{ma['sla30_pct']:.2f}}}" if ma["sla30_pct"] == m_sla else f"{ma['sla30_pct']:.2f}"
+            if sk == "steinermart" and ma.get("avg_unique_episode_tokens"):
+                tok_k = f"{ma['avg_tokens'] / 1000.0:.1f} ({ma['avg_unique_episode_tokens'] / 1000.0:.1f}$^\\dagger$)"
+            else:
+                tok_k = f"{ma['avg_tokens'] / 1000.0:.1f}"
+            rows.append(
+                f"{ent_labels[sk]} & {c1} & {c2} & {c3} & {c4} & "
+                f"{ma['vsr_pct']:.1f} & {ma['avg_rewrites']:.2f} & {ma['avg_s']:.1f} & --- & {tok_k} \\\\"
+            )
+        return rows
+
+    lines = [
+        "% Auto-generated by benchmarks/export_paper_tables.py -- DO NOT EDIT MANUALLY",
+        "\\begin{table*}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\renewcommand{\\arraystretch}{0.91}",
+        "\\setlength{\\tabcolsep}{3.3pt}",
+        "\\caption{Head-to-Head Comparison Against Pinned SOTA Pipelines on \\texttt{deepseek-flash} (Panels~A--C \\& external baselines in D--E: SQLite, $T{=}0.0$, $k{=}1$, w/o oracle evidence, $60\\text{s}$ cap, API \\texttt{usage} tokens; $^\\ddagger$SteinerMart in D--E reuses Track~A DuckDB runs at $T{=}0.2$, $\\text{top\\_p}{=}0.3$ incl.\\ briefing latency, scoring $4$ non-SQL cases in \\texttt{All-64} and $2$ in \\texttt{All-24} by TA contract where SQL-only baselines score $0$, with pre-briefing SQL tokens via offline Qwen2.5 BPE). Cols.~4--10 report \\textbf{Hyb.} on A--C (Spider Orig.\\ 1-Shot: DAIL $29.63\\%$, DIN $22.96\\%$, MAC $31.11\\%$, CHESS $34.07\\%$, Ours $25.93\\%$) and \\textbf{All} on D--E ($^\\dagger$simulated prefix-cached unique tokens).}",
+        "\\label{tab:external_sota}",
+        "\\begin{tabularx}{\\textwidth}{>{\\raggedright\\arraybackslash}Xrrrrrrrrr}",
+        "\\toprule",
+        " & \\multicolumn{2}{c}{\\textbf{EX (\\%)}} & \\multicolumn{7}{c}{\\textbf{Telemetry on Hyb.\\ (Panels A--C) / All Scenarios (Panels D--E)}} \\\\",
+        "\\cmidrule(lr){2-3} \\cmidrule(lr){4-10}",
+        "\\textbf{Benchmark / Pinned System} & \\textbf{Orig./SQL} & \\textbf{Hyb./All} & \\textbf{1-Shot} & \\textbf{SLA@30s} & \\textbf{VSR} & \\textbf{Avg Rev.} & \\textbf{Avg s} & \\textbf{Traps} & \\textbf{Tok.\\ (K)} \\\\",
+        "\\midrule",
+        "\\multicolumn{10}{l}{\\textit{Panel A: Full BIRD Dev (All 11 Databases, $N = 1{,}532$, Official BIRD Set-EX, Zero Domain Lexicon)}} \\\\",
+        *_fmt_pub_panel(s_ext.get("bird_11db", {}), ("dail_sql", "steinermart"), bird_labels),
+        "\\midrule",
+        "\\multicolumn{10}{l}{\\textit{Panel B: Core Multi-Fact BIRD Dev (3 Databases: \\texttt{financial}, \\texttt{formula\\_1}, \\texttt{european\\_football\\_2}, $N = 409$, Official BIRD Set-EX)}} \\\\",
+        *_fmt_pub_panel(s_ext.get("bird_3db", {}), ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart"), bird_labels),
+        "\\midrule",
+        "\\multicolumn{10}{l}{\\textit{Panel C: Spider 2.0-Lite Local SQLite Subset (30 Databases, $N = 135$ \\texttt{local*} Tasks, Official DataFrame Scorer)}} \\\\",
+        *_fmt_pub_panel(s_ext.get("spider2_lite", {}), ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart"), spider_labels),
+    ]
+    if ent_sota and ent_sota.get("summary"):
+        es = ent_sota["summary"]
+        lines.extend(
+            [
+                "\\midrule",
+                "\\multicolumn{10}{l}{\\textit{Panel D: Chinese Enterprise Hybrid Warehouse \\texttt{M1--M64} (31 Tables, 524 Cols; Col.~2: SQL-60 EX / Col.~3: All-64 EX incl.\\ Abstention)}} \\\\",
+                *_fmt_ent_panel(es.get("m64_sql60", {}), es.get("m64_all64", {}), ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart")),
+                "\\midrule",
+                "\\multicolumn{10}{l}{\\textit{Panel E: Blind Held-Out Enterprise Suite \\texttt{H1--H24} (Frozen at \\texttt{heldout-freeze}; Col.~2: SQL-22 EX / Col.~3: All-24 EX)}} \\\\",
+                *_fmt_ent_panel(es.get("h24_sql22", {}), es.get("h24_all24", {}), ("dail_sql", "din_sql", "mac_sql", "chess", "steinermart")),
+            ]
+        )
+    lines.extend(["\\bottomrule", "\\end{tabularx}", "\\end{table*}", ""])
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1122,6 +1316,16 @@ def main() -> int:
         type=Path,
         default=RESULTS_DIR / "bird_hybrid_mart_open_nl.json",
     )
+    parser.add_argument(
+        "--ext-matrix-json",
+        type=Path,
+        default=RESULTS_DIR / "batch3_full_external_matrix.json",
+    )
+    parser.add_argument(
+        "--ent-sota-json",
+        type=Path,
+        default=RESULTS_DIR / "enterprise_sota_baselines.json",
+    )
     args = parser.parse_args()
 
     data = json.loads(args.in_json.read_text(encoding="utf-8"))
@@ -1163,6 +1367,18 @@ def main() -> int:
             bird_open = json.loads(args.bird_open_json.read_text(encoding="utf-8"))
         except Exception:
             bird_open = None
+    ext_matrix = None
+    if args.ext_matrix_json.is_file():
+        try:
+            ext_matrix = json.loads(args.ext_matrix_json.read_text(encoding="utf-8"))
+        except Exception:
+            ext_matrix = None
+    ent_sota = None
+    if args.ent_sota_json.is_file():
+        try:
+            ent_sota = json.loads(args.ent_sota_json.read_text(encoding="utf-8"))
+        except Exception:
+            ent_sota = None
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
     t1_tex = TABLES_DIR / "table1_join_closure.tex"
@@ -1187,8 +1403,14 @@ def main() -> int:
         (TABLES_DIR / "table5_heldout_factorial.tex").write_text(
             _render_table5_heldout_latex(heldout), encoding="utf-8"
         )
+    if ext_matrix and ext_matrix.get("summary"):
+        (TABLES_DIR / "table6_external_sota.tex").write_text(
+            _render_table6_sota_latex(ext_matrix, ent_sota), encoding="utf-8"
+        )
     SUMMARY_MD.write_text(
-        _render_markdown_summary(data, e2e, bird, full64_bare, full64_full, heldout, deepwater, bird_open),
+        _render_markdown_summary(
+            data, e2e, bird, full64_bare, full64_full, heldout, deepwater, bird_open, ext_matrix, ent_sota
+        ),
         encoding="utf-8",
     )
 
