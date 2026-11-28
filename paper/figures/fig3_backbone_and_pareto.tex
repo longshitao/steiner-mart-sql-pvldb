@@ -18,7 +18,7 @@
       \draw[dotted, black!35] (0.8, \y) -- (8.2, \y);
     \fi
   }
-  \node[rotate=90, font=\scriptsize\bfseries] at (0.12, 1.85) {Task Accuracy (\%)};
+  \node[rotate=90, font=\scriptsize\bfseries] at (-0.08, 1.85) {Task Accuracy (\%)};
 
   \foreach \xc/\bval/\by/\fval/\fy/\lbla/\lblb in {
     1.45/50.0/1.750/91.7/2.792/qwen3.7/-max,
@@ -65,13 +65,13 @@
     \node[below, font=\tiny] at (\x, 0.43) {\tok};
     \draw[dotted, black!25] (\x, 0.5) -- (\x, 3.2);
   }
-  \node[rotate=90, font=\scriptsize\bfseries] at (0.12, 1.85) {Execution Accuracy (\%)};
-  \node[font=\scriptsize\bfseries] at (4.45, 0.05) {Initial Schema-Linked Prompt Tokens per Query (Qwen2.5 BPE)};
+  \node[rotate=90, font=\scriptsize\bfseries] at (-0.08, 1.85) {Execution Accuracy (\%)};
+  \node[font=\scriptsize\bfseries] at (4.45, 0.02) {Initial Schema-Linked Prompt Tokens per Query (Qwen2.5 BPE)};
 
   \draw[->, green!48!black, very thick, densely dashed] (6.96, 1.85) -- node[above, sloped, font=\scriptsize\bfseries, text=green!45!black] {$-69.7\%$ Initial Tokens, $+16.6$~pp EX} (1.54, 2.76);
 
   \filldraw[fill=orange!85!black, draw=black, line width=0.5pt] (7.061, 1.727) rectangle (7.211, 1.877);
-  \node[below left, align=right, font=\tiny, inner sep=1.5pt] at (7.10, 1.68) {\textbf{B1}: Full-DDL\\(81.7\%, 1,494 tok)};
+  \node[below, align=center, font=\tiny, inner sep=1.2pt] at (7.38, 1.70) {\textbf{B1}: Full-DDL\\(81.7\%, 1,494 tok)};
 
   \filldraw[fill=cyan!70!black, draw=black, line width=0.5pt] (1.415, 1.700) circle (2.2pt);
   \filldraw[fill=red!75!black, draw=black, line width=0.5pt] (1.60, 1.64) -- (1.68, 1.64) -- (1.64, 1.76) -- cycle;
