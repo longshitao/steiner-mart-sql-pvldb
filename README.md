@@ -59,13 +59,11 @@ steiner-mart-sql/
 │   └── test_ablation_config.py     # Non-Intrusive Runtime Ablation Context Tests
 ├── paper/
 │   ├── paper_main_pvldb.tex        # Official PVLDB Vol. 20 (acmart.cls + pvldb.sty) Manuscript
-│   ├── paper_main_pvldb.pdf        # Compiled PVLDB Manuscript PDF (12 pages main text + references)
-│   ├── paper_main_IEEEtran.tex     # IEEE Conference (IEEEtran.cls, ICDE) Manuscript
-│   ├── paper_main_IEEEtran.pdf     # Compiled IEEEtran Manuscript PDF (12 pages main text + references)
-│   ├── references.bib              # Verified BibTeX Bibliography
+│   ├── paper_main_pvldb.pdf        # Compiled PVLDB Manuscript PDF (12 pages main text + 1 page references)
+│   ├── references.bib              # Verified BibTeX Bibliography (45 entries)
 │   ├── EXPERIMENT_RESULTS.md       # Auto-Generated Empirical Ledger & Reproduction Commands
 │   ├── figures/                    # TikZ & Matplotlib Vector Figures (fig1, fig2, fig3)
-│   └── tables/                     # Auto-Generated Booktabs LaTeX Tables (table1..table6.tex)
+│   └── tables/                     # Auto-Generated Booktabs LaTeX Tables (Tables 1-8)
 ├── Dockerfile                      # Air-Gapped Reproducible Artifact Image (Python 3.11 + DuckDB FTS + bge-small-zh)
 ├── pyproject.toml                  # Tiered PEP 621 Dependencies (6 Core Packages + Optional Extras)
 └── scripts/
@@ -80,15 +78,15 @@ All empirical numbers reported in [`paper/paper_main_pvldb.tex`](paper/paper_mai
 
 | Paper Component | Target Scope | Evaluation / Verification Script | Output Artifact & LaTeX Table |
 | :--- | :--- | :--- | :--- |
-| **Propositions 1–4** | Seed-Order Permutation Invariance, Bounded-Hop Penalty Calibration (+ Tightness Counterexamples), Bag-Join Multiplicity Inflation, Flat-BM25 Inversion Criterion & Dual-View Lexical Zeroing | `pytest tests/test_steinermart_theorems.py` | 4 property tests over all 17 enterprise seed sets ($|S|!$ permutations), 12 `BIRD-HybridMart` fan-out queries & 463 cards (`100%` pass) |
+| **Propositions 1–4** | Seed-Order Permutation Invariance, Bounded-Hop Penalty Calibration (+ Tightness Counterexamples), Bag-Join Multiplicity Inflation, Flat-BM25 Inversion Criterion & Dual-View Lexical Zeroing | `pytest tests/test_steinermart_theorems.py` | Property & counterexample tests over all 17 enterprise seed sets ($|S|!$ permutations), 12 `BIRD-HybridMart` fan-out queries & 463 cards (`100%` pass) |
 | **Table 1** | Track A Join Closure Ablation (`31` tables, $\binom{31}{2}=465$ pairs + `17` multi-table business seeds, 5 graph arms) | `benchmarks/run_operator_ablations.py` | `benchmarks/results/operator_ablations.json` $\to$ [`paper/tables/table1_join_closure.tex`](paper/tables/table1_join_closure.tex) |
-| **Table 2A** | Track A 10-Arm End-to-End Controlled Ablation, `1-Shot` & `SLA@30s` (`12` core scenarios on `qwen3.7-max`) + Deep-Water `M30–M64` Flash De-Ceiling Ablation | `benchmarks/run_e2e_ablation_matrix.py --suite core` / `--suite deepwater` | `benchmarks/results/e2e_ablation_matrix.json`, `e2e_deepwater_ablation.json` $\to$ [`paper/tables/table2a_e2e_ablation.tex`](paper/tables/table2a_e2e_ablation.tex) |
-| **Table 2B** | Track A Dual-View Hybrid Retrieval Ablation (`463` schema cards: `37` SBIZ intents, `20` synonyms, `16` negation traps) | `benchmarks/run_operator_ablations.py` | `benchmarks/results/operator_ablations.json` $\to$ [`paper/tables/table2b_retrieval_ablation.tex`](paper/tables/table2b_retrieval_ablation.tex) |
-| **Table 3A** | Compile-Time ORM Internalization Token Ledger (`24,235` $\to$ `6,886` Qwen2.5 BPE tokens, `-71.6%`) & Pre-Execution Gates (`100%`) | `benchmarks/run_operator_ablations.py` | `benchmarks/results/operator_ablations.json` $\to$ [`paper/tables/table3a_prompt_gate_ledger.tex`](paper/tables/table3a_prompt_gate_ledger.tex) |
-| **Table 3B** | Cross-Backbone Generalization & `SLA@30s` (`qwen3.7-max`, `qwen3.7-plus`, `qwen3.7-flash`, `DeepSeek-V4.1-Flash`, `Gemini 3.8 Flash` thinking vs. `nothink`) + Full `M1–M64` Anchor | `benchmarks/run_e2e_ablation_matrix.py --models cross` | `benchmarks/results/e2e_ablation_matrix.json`, `e2e_full64_bare.json`, `e2e_full64_full.json` $\to$ [`paper/tables/table3b_cross_backbone.tex`](paper/tables/table3b_cross_backbone.tex) |
-| **Table 4** | Track B `BIRD-HybridMart` Controlled Post-Seed (Panel A) & Identifier-Free Open-Seed `BIRD-HybridMart-NL` (Panel B) (`60` queries, 7 Arms: `B1`–`B5`, `B2g`, `B4g`) | `benchmarks/bird_mart_aug/run_bird_mart_eval.py` (`--seed-mode oracle_rule` / `open_retrieval`) | `benchmarks/results/bird_hybrid_mart_eval.json`, `bird_hybrid_mart_open_nl.json` $\to$ [`paper/tables/table4_bird_hybrid_mart.tex`](paper/tables/table4_bird_hybrid_mart.tex) |
-| **Table 5** | Blind Held-Out Enterprise Suite (`H1–H24`, engine frozen at tag `heldout-freeze`): Dual-Backbone $2\times 2$ Factorial (`qwen3.7-max` 3 passes, `qwen3.7-flash`, `DeepSeek-V4.1-Flash`) | `benchmarks/run_e2e_ablation_matrix.py --suite heldout` | `benchmarks/results/e2e_heldout.json` $\to$ [`paper/tables/table5_heldout_factorial.tex`](paper/tables/table5_heldout_factorial.tex) |
-| **Table 6** | Unified 5-Panel External & Enterprise SOTA Matrix (`deepseek-flash`, `T=0.0`, `60s` circuit breaker): Full BIRD Dev (`1,532q`), Core 3-DB BIRD (`409q`), Spider 2.0-Lite Local (`135q`), Enterprise `M1–M64` & Blind `H1–H24` across `DAIL-SQL`, `DIN-SQL`, `MAC-SQL`, `CHESS`, and `SteinerMart` | `benchmarks/bird_mart_aug/run_batch1.py`, `run_batch2.py`, `run_batch3.py`, `benchmarks/run_enterprise_sota_eval.py` | `benchmarks/results/batch3_full_external_matrix.json`, `enterprise_sota_baselines.json`, `e2e_full64_deepseek_flash.json` $\to$ [`paper/tables/table6_external_sota.tex`](paper/tables/table6_external_sota.tex) |
+| **Table 2** | Track A Dual-View Hybrid Retrieval Ablation (`463` schema cards: `37` SBIZ intents, `20` synonyms, `16` negation traps) | `benchmarks/run_operator_ablations.py` | `benchmarks/results/operator_ablations.json` $\to$ [`paper/tables/table2b_retrieval_ablation.tex`](paper/tables/table2b_retrieval_ablation.tex) |
+| **Table 3** | Track A 10-Arm End-to-End Controlled Ablation, `1-Shot` & `SLA@30s` (`12` core scenarios on `qwen3.7-max`) + Deep-Water `M30–M64` Flash Ablation | `benchmarks/run_e2e_ablation_matrix.py --suite core` / `--suite deepwater` | `benchmarks/results/e2e_ablation_matrix.json`, `e2e_deepwater_ablation.json` $\to$ [`paper/tables/table2a_e2e_ablation.tex`](paper/tables/table2a_e2e_ablation.tex) |
+| **Table 4** | Compile-Time ORM Internalization Token Ledger (`24,235` $\to$ `6,886` Qwen2.5 BPE tokens, `-71.6%`) & Pre-Execution Gates (`30/30` adversarial tests) | `benchmarks/run_operator_ablations.py` | `benchmarks/results/operator_ablations.json` $\to$ [`paper/tables/table3a_prompt_gate_ledger.tex`](paper/tables/table3a_prompt_gate_ledger.tex) |
+| **Table 5** | Cross-Backbone Generalization & `SLA@30s` (`qwen3.7-max`, `qwen3.7-plus`, `qwen3.7-flash`, `DeepSeek-V4.1-Flash`, `Gemini 3.8 Flash` thinking vs. `nothink`) + Full `M1–M64` Anchor | `benchmarks/run_e2e_ablation_matrix.py --models cross` | `benchmarks/results/e2e_ablation_matrix.json`, `e2e_full64_bare.json`, `e2e_full64_full.json` $\to$ [`paper/tables/table3b_cross_backbone.tex`](paper/tables/table3b_cross_backbone.tex) |
+| **Table 6** | Blind Held-Out Enterprise Suite (`H1–H24`, engine frozen at tag `heldout-freeze`): $2\times 2$ Factorial (`qwen3.7-max` 3 passes, `qwen3.7-flash`, `DeepSeek-V4.1-Flash`) | `benchmarks/run_e2e_ablation_matrix.py --suite heldout` | `benchmarks/results/e2e_heldout.json`, `heldout_h24_factorial_3run_summary.json` $\to$ [`paper/tables/table5_heldout_factorial.tex`](paper/tables/table5_heldout_factorial.tex) |
+| **Table 7** | Track B `BIRD-HybridMart` Controlled Post-Seed (Panel A) & Identifier-Free Open-Seed `BIRD-HybridMart-NL` (Panel B) (`60` queries, 7 Arms: `B1`–`B5`, `B2g`, `B4g`) | `benchmarks/bird_mart_aug/run_bird_mart_eval.py` (`--seed-mode oracle_rule` / `open_retrieval`) | `benchmarks/results/bird_hybrid_mart_eval.json`, `bird_hybrid_mart_open_nl.json` $\to$ [`paper/tables/table4_bird_hybrid_mart.tex`](paper/tables/table4_bird_hybrid_mart.tex) |
+| **Table 8** | Unified 5-Panel External & Enterprise SOTA Matrix (`deepseek-flash`): Full BIRD Dev (`1,532q`), Core 3-DB BIRD (`409q`), Spider 2.0-Lite Local (`135q`), Enterprise `M1–M64` & Blind `H1–H24` across `DAIL-SQL`, `DIN-SQL`, `MAC-SQL`, `CHESS`, and `SteinerMart` | `benchmarks/bird_mart_aug/run_batch1.py`, `run_batch2.py`, `run_batch3.py`, `benchmarks/run_enterprise_sota_eval.py` | `benchmarks/results/batch3_full_external_matrix.json`, `enterprise_sota_baselines.json`, `e2e_full64_deepseek_flash.json` $\to$ [`paper/tables/table6_external_sota.tex`](paper/tables/table6_external_sota.tex) |
 
 ### LiteLLM Gateway & `.env` Model Alias Mapping
 
@@ -115,20 +113,16 @@ SteinerMart supports **two equivalent zero-bloat execution modes**:
 
 ### Mode 1: Run via Docker Image (Recommended for Artifact Evaluation)
 
-The repository provides an air-gapped Python 3.11 Docker image (`~266 MB` compressed; built from [`Dockerfile`](Dockerfile) with [`.dockerignore`](.dockerignore) excluding `.env`, `.git`, and private packaging scripts) where DuckDB `fts` and `BAAI/bge-small-zh-v1.5` are pre-warmed inside the image for **100% offline reproduction**.
+The repository provides an air-gapped Python 3.11 Docker image (built from [`Dockerfile`](Dockerfile) with [`.dockerignore`](.dockerignore) excluding `.env`, `.git`, and private packaging scripts) where DuckDB `fts` and `BAAI/bge-small-zh-v1.5` are pre-warmed inside the image for **100% offline reproduction**.
 
 #### Step 1: Obtain the Docker Image (Choose Any Option)
 
-- **Option A — Pull Pre-Built Image from GitHub Container Registry (GHCR)**:
+- **Option A — Load Offline Image Archive (`steiner-mart-sql-image.tar.gz.part-aa`..`ad`) from [GitHub Releases (`v1.2`)](https://github.com/longshitao/steiner-mart-sql-pvldb/releases/tag/v1.2)**:
   ```bash
-  docker pull ghcr.io/longshitao/steiner-mart-sql-pvldb:latest
-  docker tag ghcr.io/longshitao/steiner-mart-sql-pvldb:latest steiner-mart-sql:latest
-  ```
-- **Option B — Load Offline Image Archive (`steiner-mart-sql-image.tar.gz`) from [GitHub Releases](https://github.com/longshitao/steiner-mart-sql-pvldb/releases)**:
-  ```bash
+  cat steiner-mart-sql-image.tar.gz.part-* > steiner-mart-sql-image.tar.gz
   docker load < steiner-mart-sql-image.tar.gz
   ```
-- **Option C — Build Locally from `Dockerfile`**:
+- **Option B — Build Locally from `Dockerfile`**:
   ```bash
   # Optional: pass --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
   docker build -t steiner-mart-sql:latest .
@@ -138,13 +132,13 @@ The repository provides an air-gapped Python 3.11 Docker image (`~266 MB` compre
 
 ```bash
 # 1) One-command 100% offline reproduction (--network=none):
-#    Runs FTS check, --self-check, 97 tests (Theorems 1-2 & Propositions 1-2), Tables 1/2B/3A, BIRD-HybridMart 60q, LaTeX tables & Fig. 3
+#    Runs FTS check, --self-check, 102 tests (100 passed, 2 skipped; Propositions 1-4), Tables 1/2/4, BIRD-HybridMart 60q, LaTeX tables & Fig. 3
 docker run --rm --network=none steiner-mart-sql:latest
 
 # 2) Export regenerated tables/figures directly to your host ./paper directory:
 docker run --rm --network=none -v "$(pwd)/paper:/app/paper" steiner-mart-sql:latest
 
-# 3) Run live LLM benchmarks (Tables 2A, 3B, 4) using host LiteLLM or external OpenAI-compatible API:
+# 3) Run live LLM benchmarks (Tables 3, 5, 6, 7, 8) using host LiteLLM or external OpenAI-compatible API:
 docker run --rm --network=host --env-file .env steiner-mart-sql:latest \
   bash scripts/reproduce_all.sh --with-llm
 
@@ -158,7 +152,7 @@ docker run --rm --network=host --env-file .env steiner-mart-sql:latest \
 
 ### Mode 2: Run in a Local Clean Python 3.11 Environment (`steiner`)
 
-SteinerMart has **zero external agent-framework dependencies** (no LangChain, LlamaIndex, Microsoft Agent Framework, FastAPI, Pydantic, or SQLAlchemy at runtime). Only **6 lightweight core packages** (`duckdb`, `networkx`, `PyYAML`, `jieba`, `tokenizers`, `pytest`) are required for the deterministic engine, Theorems 1–2 & Propositions 1–2, unified offline BPE token counting, and `BIRD-HybridMart` offline build; optional extras add dense vector retrieval (`fastembed`), vector plots (`matplotlib`), and OpenAI-compatible LLM calls (`openai`).
+SteinerMart has **zero external agent-framework dependencies** (no LangChain, LlamaIndex, Microsoft Agent Framework, FastAPI, Pydantic, or SQLAlchemy at runtime). Only **6 lightweight core packages** (`duckdb`, `networkx`, `PyYAML`, `jieba`, `tokenizers`, `pytest`) are required for the deterministic engine, Propositions 1–4, unified offline BPE token counting, and `BIRD-HybridMart` offline build; optional extras add dense vector retrieval (`fastembed`), vector plots (`matplotlib`), and OpenAI-compatible LLM calls (`openai`).
 
 ```bash
 # Option A: Conda / Mamba (recommended, Python 3.11)
@@ -168,10 +162,10 @@ conda activate steiner
 # Option B: Standard Python venv
 # python3.11 -m venv .venv && source .venv/bin/activate
 
-# Install minimal core only (deterministic engine + 97 tests + BIRD-HybridMart build):
+# Install minimal core only (deterministic engine + 102 tests + BIRD-HybridMart build):
 pip install -e .
 
-# Or install all optional extras (adds fastembed for Table 2B, matplotlib for Fig. 3, openai for LLM runs):
+# Or install all optional extras (adds fastembed for Table 2, matplotlib for Fig. 3, openai for LLM runs):
 pip install -e ".[all]"
 # Equivalent via requirements.txt:
 # pip install -r requirements.txt
@@ -187,7 +181,7 @@ python -c "import duckdb; c = duckdb.connect(':memory:'); c.execute('INSTALL fts
 
 ### 2. One-Click Offline Verification & Deterministic Tables (`< 90s`, No API Key Required)
 
-Runs the DuckDB FTS check, harness `--self-check`, all **97** selected unit & formal property tests (95 pass and 2 skip offline; **Theorems 1–2 & Propositions 1–2**), deterministic operator ablations (**Tables 1, 2B, 3A**), synthetic **BIRD-HybridMart** DuckDB build (`60` queries across 3 domains), and regenerates all LaTeX tables, Figure 3, and `paper/paper_main_pvldb.pdf`:
+Runs the DuckDB FTS check, harness `--self-check`, all **102** selected unit & formal property tests (`100 passed, 2 skipped` offline; **Propositions 1–4**), deterministic operator ablations (**Tables 1, 2, 4**), synthetic **BIRD-HybridMart** DuckDB build (`60` queries across 3 domains), and regenerates all LaTeX tables, Figure 3, and `paper/paper_main_pvldb.pdf`:
 
 ```bash
 bash scripts/reproduce_all.sh
@@ -198,10 +192,11 @@ To run individual offline components directly:
 # 1) Tooling & DuckDB slice self-check
 python -m tests.orm_mart.harness.run_mart_agent --self-check
 
-# 2) Core unit tests & Theorems 1-2 / Propositions 1-2 property/counterexample verification
+# 2) Core unit tests & Propositions 1-4 property/counterexample verification
 python -m pytest \
   tests/test_steinermart_theorems.py \
   tests/test_bird_hybrid_mart.py \
+  tests/test_heldout_suite.py \
   tests/test_ablation_config.py \
   tests/orm_mart/test_mart_harness.py \
   tests/orm_mart/test_sql_outer_from.py \
@@ -210,7 +205,7 @@ python -m pytest \
   tests/orm_mart/test_mart_mp_cases.py \
   -k "not llm and not agent_m and not agent_s" -q
 
-# 3) Deterministic operator ablations (Tables 1, 2B, 3A + CPU latency profile)
+# 3) Deterministic operator ablations (Tables 1, 2, 4 + CPU latency profile)
 python benchmarks/run_operator_ablations.py
 
 # 4) Build & verify synthetic BIRD-HybridMart benchmark (60 verified queries)
@@ -229,11 +224,11 @@ python benchmarks/export_paper_figures.py
 > **Important (Docker Image & Offline Mode)**:
 > - **Offline verification (`bash scripts/reproduce_all.sh` / `docker run --rm --network=none steiner-mart-sql:latest`) requires NO `.env`, NO API key, and NO LiteLLM.**
 > - **The Docker image intentionally does NOT bundle `.env`** (excluded via [`.dockerignore`](.dockerignore) so no credentials are ever baked into the image; only [`.env.example`](.env.example) is included as a template).
-> - To run **live LLM benchmarks** (`--with-llm`: Tables 2A, 3B, 4) or interactive Agent Harness runs, create a local `.env` on your host and inject it into Docker via `--env-file .env` (or `-e AGENT_BASE_URL=... -e AGENT_API_KEY=...`).
+> - To run **live LLM benchmarks** (`--with-llm`: Tables 3, 5, 6, 7, 8) or interactive Agent Harness runs, create a local `.env` on your host and inject it into Docker via `--env-file .env` (or `-e AGENT_BASE_URL=... -e AGENT_API_KEY=...`).
 
-SteinerMart communicates strictly via the standard **OpenAI Chat Completions API** (`/v1/chat/completions`). Reviewers can choose either **Option A (LiteLLM Proxy)** to reproduce all 5 models (6 reasoning configurations) in Table 3B behind unified aliases, or **Option B (Direct OpenAI-Compatible API)** without LiteLLM.
+SteinerMart communicates strictly via the standard **OpenAI Chat Completions API** (`/v1/chat/completions`). Reviewers can choose either **Option A (LiteLLM Proxy)** to reproduce all 5 models (6 reasoning configurations) in Table 5 behind unified aliases, or **Option B (Direct OpenAI-Compatible API)** without LiteLLM.
 
-#### Option A: Using LiteLLM Proxy (Recommended for Full Table 2A / 3B / 4 Reproduction)
+#### Option A: Using LiteLLM Proxy (Recommended for Full Table 3 / 5 / 6 / 7 / 8 Reproduction)
 
 1. **Create a minimal `litellm_config.yaml`** mapping the 6 benchmark aliases to your upstream providers (e.g., DashScope / DeepSeek / Google AI Studio):
 ```yaml
@@ -337,23 +332,23 @@ docker run --rm --network=host --env-file .env steiner-mart-sql:latest \
 
 ### 4. Running Live LLM Benchmarks & Targeted Agent Scenarios
 
-#### A. One-Click Full Reproduction (Offline + Live LLM Tables 2A, 3B, 4)
+#### A. One-Click Full Reproduction (Offline + Live LLM Tables 3, 5, 6, 7, 8)
 ```bash
 bash scripts/reproduce_all.sh --with-llm
 ```
 
 #### B. Run Individual Live LLM Paper Tables
 ```bash
-# Table 4: Synthetic BIRD-HybridMart (60 queries x 7 arms: B1-B5, B2g, B4g)
+# Table 7: Synthetic BIRD-HybridMart (60 queries x 7 arms: B1-B5, B2g, B4g)
 python benchmarks/bird_mart_aug/run_bird_mart_eval.py --concurrency 6
 
-# Table 2A: Track A 10-arm controlled E2E ablation (12 diagnostic scenarios on qwen-max)
+# Table 3: Track A 10-arm controlled E2E ablation (12 diagnostic scenarios on qwen-max)
 python benchmarks/run_e2e_ablation_matrix.py \
   --suite core --models qwen-max \
   --arms full,no_tier3_preprocess,no_grain_gate,no_preprocess,no_dir_weights,no_role_tag,no_neg_strip_flat_bm25,no_pre_gates,no_preprocess_no_graph_weights,bare_baseline \
   --concurrency 4 --retry-transient 2 --resume
 
-# Table 3B: Cross-backbone generalization (qwen-plus, qwen-chat, deepseek-flash, gemini-3.8-flash, gemini-3.8-flash-nothink)
+# Table 5: Cross-backbone generalization (qwen-plus, qwen-chat, deepseek-flash, gemini-3.8-flash, gemini-3.8-flash-nothink)
 python benchmarks/run_e2e_ablation_matrix.py \
   --suite core --models qwen-plus,qwen-chat,deepseek-flash,gemini-3.8-flash,gemini-3.8-flash-nothink \
   --arms bare_baseline,full \
